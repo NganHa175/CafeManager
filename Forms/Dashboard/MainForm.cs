@@ -61,7 +61,7 @@ namespace CafeManagement.Forms.Dashboard
                     break;
 
                 case "statistics":
-                    var statisticsForm = new CafeManagement.Forms.Statistics.StatisticsForm
+                var statiticForm = new CafeManagement.statifics.staticficForm;
                     {
                         TopLevel = false,
                         FormBorderStyle = FormBorderStyle.None,
