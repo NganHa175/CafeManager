@@ -32,60 +32,72 @@ namespace CafeManagement.Forms.Dashboard
             }
         }
 
-        private void NavigateTo(string section)
+       private void NavigateTo(string section)
+{
+    ClearContent();
+
+    switch (section)
+    {
+        case "menu":
         {
-            ClearContent();
-
-            switch (section)
+            var menuForm = new CafeManagement.Forms.Menu.MenuForm
             {
-                case "menu":
-                    var menuForm = new CafeManagement.Forms.Menu.MenuForm
-                    {
-                        TopLevel = false,
-                        FormBorderStyle = FormBorderStyle.None,
-                        Dock = DockStyle.Fill,
-                    };
-                    pnlContent.Controls.Add(menuForm);
-                    menuForm.Show();
-                    SetActiveButton(btnMenu);
-                    break;
+                TopLevel = false,
+                FormBorderStyle = FormBorderStyle.None,
+                Dock = DockStyle.Fill,
+            };
 
-                case "tables":
-                    pnlContent.Controls.Add(MakePlaceholder("Tables"));
-                    SetActiveButton(btnTables);
-                    break;
-
-                case "orders":
-                    pnlContent.Controls.Add(MakePlaceholder("Orders"));
-                    SetActiveButton(btnOrders);
-                    break;
-
-                case "statistics":
-                var statiticForm = new CafeManagement.statifics.staticficForm;
-                    {
-                        TopLevel = false,
-                        FormBorderStyle = FormBorderStyle.None,
-                        Dock = DockStyle.Fill,
-                    };
-                    pnlContent.Controls.Add(statisticsForm);
-                    statisticsForm.Show();
-                    SetActiveButton(btnStatistics);
-                    break;
-
-                case "users":
-                    var userForm = new CafeManagement.Forms.Users.UserForm
-                    {
-                        TopLevel = false,
-                        FormBorderStyle = FormBorderStyle.None,
-                        Dock = DockStyle.Fill,
-                    };
-                    pnlContent.Controls.Add(userForm);
-                    userForm.Show();
-                    SetActiveButton(btnUsers);
-                    break;
-            }
+            pnlContent.Controls.Add(menuForm);
+            menuForm.Show();
+            SetActiveButton(btnMenu);
+            break;
         }
 
+        case "tables":
+        {
+            pnlContent.Controls.Add(MakePlaceholder("Tables"));
+            SetActiveButton(btnTables);
+            break;
+        }
+
+        case "orders":
+        {
+            pnlContent.Controls.Add(MakePlaceholder("Orders"));
+            SetActiveButton(btnOrders);
+            break;
+        }
+
+        case "statistics":
+        {
+            var statisticsForm = new CafeManagement.Forms.Statistics.StatisticsForm
+            {
+                TopLevel = false,
+                FormBorderStyle = FormBorderStyle.None,
+                Dock = DockStyle.Fill,
+            };
+
+            pnlContent.Controls.Add(statisticsForm);
+            statisticsForm.Show();
+            SetActiveButton(btnStatistics);
+            break;
+        }
+
+        case "users":
+        {
+            var userForm = new CafeManagement.Forms.Users.UserForm
+            {
+                TopLevel = false,
+                FormBorderStyle = FormBorderStyle.None,
+                Dock = DockStyle.Fill,
+            };
+
+            pnlContent.Controls.Add(userForm);
+            userForm.Show();
+            SetActiveButton(btnUsers);
+            break;
+        }
+    }
+}
         private Label MakePlaceholder(string text)
         {
             return new Label
