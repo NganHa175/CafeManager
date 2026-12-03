@@ -11,12 +11,16 @@ namespace CafeManagement.Repositories
         public DataTable GetAllUsers()
         {
             DataTable dt = new DataTable();
-            using (var cmd = Database.Connection.CreateCommand())
+            using (var conn = new Microsoft.Data.Sqlite.SqliteConnection(CafeManagement.Data.Database.ConnectionString))
             {
-                cmd.CommandText = "SELECT Username, Password, FullName, Role FROM Users";
-                using (var reader = cmd.ExecuteReader())
+                conn.Open();
+                using (var cmd = conn.CreateCommand())
                 {
-                    dt.Load(reader);
+                    cmd.CommandText = "SELECT Username, Password, FullName, Role FROM Users";
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        dt.Load(reader);
+                    }
                 }
             }
             return dt;
@@ -28,73 +32,95 @@ namespace CafeManagement.Repositories
             // Kiểm tra trùng tài khoản trước khi thêm
             if (IsUsernameExists(username)) return false;
 
-            using (var cmd = Database.Connection.CreateCommand())
+            using (var conn = new Microsoft.Data.Sqlite.SqliteConnection(CafeManagement.Data.Database.ConnectionString))
             {
-                cmd.CommandText = @"
-                    INSERT INTO Users (Username, Password, Role, FullName) 
-                    VALUES ($username, $password, $role, $fullName)";
+                conn.Open();
+                using (var cmd = conn.CreateCommand())
+                {
+                    {
+                        cmd.CommandText = @"
+                        INSERT INTO Users (Username, Password, Role, FullName) 
+                        VALUES ($username, $password, $role, $fullName)";
 
-                cmd.Parameters.AddWithValue("$username", username.Trim());
-                cmd.Parameters.AddWithValue("$password", password);
-                cmd.Parameters.AddWithValue("$role", role);
-                cmd.Parameters.AddWithValue("$fullName", fullName);
+                        cmd.Parameters.AddWithValue("$username", username.Trim());
+                        cmd.Parameters.AddWithValue("$password", password);
+                        cmd.Parameters.AddWithValue("$role", role);
+                        cmd.Parameters.AddWithValue("$fullName", fullName);
 
-                return cmd.ExecuteNonQuery() > 0;
+                        return cmd.ExecuteNonQuery() > 0;
+                    }
+                }
             }
         }
 
         // 3. Sửa Tên hiển thị và Quyền hạn
         public bool UpdateUser(string username, string fullName, string role)
         {
-            using (var cmd = Database.Connection.CreateCommand())
+            using (var conn = new Microsoft.Data.Sqlite.SqliteConnection(CafeManagement.Data.Database.ConnectionString))
             {
-                cmd.CommandText = @"
+                conn.Open();
+                using (var cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = @"
                     UPDATE Users 
                     SET FullName = $fullName, Role = $role 
                     WHERE Username = $username";
 
-                cmd.Parameters.AddWithValue("$fullName", fullName);
-                cmd.Parameters.AddWithValue("$role", role);
-                cmd.Parameters.AddWithValue("$username", username);
+                    cmd.Parameters.AddWithValue("$fullName", fullName);
+                    cmd.Parameters.AddWithValue("$role", role);
+                    cmd.Parameters.AddWithValue("$username", username);
 
-                return cmd.ExecuteNonQuery() > 0;
+                    return cmd.ExecuteNonQuery() > 0;
+                }
             }
         }
 
         // 4. Đổi mật khẩu tài khoản
         public bool ChangePassword(string username, string newPassword)
         {
-            using (var cmd = Database.Connection.CreateCommand())
+            using (var conn = new Microsoft.Data.Sqlite.SqliteConnection(CafeManagement.Data.Database.ConnectionString))
             {
-                cmd.CommandText = "UPDATE Users SET Password = $password WHERE Username = $username";
-                cmd.Parameters.AddWithValue("$password", newPassword);
-                cmd.Parameters.AddWithValue("$username", username);
+                conn.Open();
+                using (var cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = "UPDATE Users SET Password = $password WHERE Username = $username";
+                    cmd.Parameters.AddWithValue("$password", newPassword);
+                    cmd.Parameters.AddWithValue("$username", username);
 
-                return cmd.ExecuteNonQuery() > 0;
+                    return cmd.ExecuteNonQuery() > 0;
+                }
             }
         }
 
         // 5. Xóa tài khoản
         public bool DeleteUser(string username)
         {
-            using (var cmd = Database.Connection.CreateCommand())
+            using (var conn = new Microsoft.Data.Sqlite.SqliteConnection(CafeManagement.Data.Database.ConnectionString))
             {
-                cmd.CommandText = "DELETE FROM Users WHERE Username = $username";
-                cmd.Parameters.AddWithValue("$username", username);
+                conn.Open();
+                using (var cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = "DELETE FROM Users WHERE Username = $username";
+                    cmd.Parameters.AddWithValue("$username", username);
 
-                return cmd.ExecuteNonQuery() > 0;
+                    return cmd.ExecuteNonQuery() > 0;
+                }
             }
         }
 
         // Kiểm tra xem tên tài khoản đã tồn tại hay chưa
         private bool IsUsernameExists(string username)
         {
-            using (var cmd = Database.Connection.CreateCommand())
+            using (var conn = new Microsoft.Data.Sqlite.SqliteConnection(CafeManagement.Data.Database.ConnectionString))
             {
-                cmd.CommandText = "SELECT COUNT(*) FROM Users WHERE Username = $username";
-                cmd.Parameters.AddWithValue("$username", username.Trim());
-                long count = (long)(cmd.ExecuteScalar() ?? 0);
-                return count > 0;
+                conn.Open();
+                using (var cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = "SELECT COUNT(*) FROM Users WHERE Username = $username";
+                    cmd.Parameters.AddWithValue("$username", username.Trim());
+                    long count = (long)(cmd.ExecuteScalar() ?? 0);
+                    return count > 0;
+                }
             }
         }
     }

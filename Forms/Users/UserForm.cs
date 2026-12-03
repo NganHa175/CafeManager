@@ -122,30 +122,34 @@ namespace CafeManagement.Forms.Users
             try
             {
                 // Thực hiện lệnh cập nhật trong file SQLite
-                using (var cmd = CafeManagement.Data.Database.Connection.CreateCommand())
+                using (var conn = new Microsoft.Data.Sqlite.SqliteConnection(CafeManagement.Data.Database.ConnectionString))
                 {
-                    // Lệnh SQL: Cập nhật lại toàn bộ thông tin dựa theo tên tài khoản gốc ban đầu
-                    cmd.CommandText = @"
+                    conn.Open();
+                    using (var cmd = conn.CreateCommand())
+                    {
+                        // Lệnh SQL: Cập nhật lại toàn bộ thông tin dựa theo tên tài khoản gốc ban đầu
+                        cmd.CommandText = @"
                         UPDATE Users 
                         SET Username = $newUsername, FullName = $fullName, Role = $role, Password = $password
                         WHERE Username = $oldUsername";
 
-                    cmd.Parameters.AddWithValue("$newUsername", AccountName.Text.Trim());
-                    cmd.Parameters.AddWithValue("$fullName", UsernameDisplay.Text);
-                    cmd.Parameters.AddWithValue("$role", AuthorityComboBox.SelectedItem.ToString());
-                    cmd.Parameters.AddWithValue("$password", Password.Text);
-                    cmd.Parameters.AddWithValue("$oldUsername", oldUsername);
+                        cmd.Parameters.AddWithValue("$newUsername", AccountName.Text.Trim());
+                        cmd.Parameters.AddWithValue("$fullName", UsernameDisplay.Text);
+                        cmd.Parameters.AddWithValue("$role", AuthorityComboBox.SelectedItem.ToString());
+                        cmd.Parameters.AddWithValue("$password", Password.Text);
+                        cmd.Parameters.AddWithValue("$oldUsername", oldUsername);
 
-                    int rowsAffected = cmd.ExecuteNonQuery();
-                    if (rowsAffected > 0)
-                    {
-                        MessageBox.Show("Cập nhật và đổi tên tài khoản thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        LoadUserList();
-                        ClearFields();
-                    }
-                    else
-                    {
-                        MessageBox.Show("Không tìm thấy tài khoản cũ để cập nhật!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        int rowsAffected = cmd.ExecuteNonQuery();
+                        if (rowsAffected > 0)
+                        {
+                            MessageBox.Show("Cập nhật và đổi tên tài khoản thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            LoadUserList();
+                            ClearFields();
+                        }
+                        else
+                        {
+                            MessageBox.Show("Không tìm thấy tài khoản cũ để cập nhật!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        }
                     }
                 }
             }
