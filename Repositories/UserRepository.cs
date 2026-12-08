@@ -8,6 +8,7 @@ namespace CafeManagement.Repositories
 {
     public class UserRepository
     {
+        // Mở kết nối tới file SQLite, trả về connection để các hàm khác dùng
         private SqliteConnection GetConnection()
         {
             var conn = new SqliteConnection(Database.ConnectionString);
@@ -15,6 +16,7 @@ namespace CafeManagement.Repositories
             return conn;
         }
 
+        // Lấy danh sách tất cả user từ database, sắp xếp theo Id tăng dần
         public List<User> GetAllUsers()
         {
             var list = new List<User>();
@@ -40,6 +42,7 @@ namespace CafeManagement.Repositories
             return list;
         }
 
+        // Thêm user mới, trả về true nếu thành công, false nếu username đã tồn tại
         public bool AddUser(User user)
         {
             if (IsUsernameExists(user.Username)) return false;
@@ -65,6 +68,7 @@ namespace CafeManagement.Repositories
             }
         }
 
+        // Cập nhật thông tin user theo Id
         public bool UpdateUser(User user)
         {
             using (var conn = GetConnection())
@@ -85,6 +89,7 @@ namespace CafeManagement.Repositories
             }
         }
 
+        // Đổi mật khẩu cho user theo username
         public bool ChangePassword(string username, string newPassword)
         {
             using (var conn = GetConnection())
@@ -98,6 +103,7 @@ namespace CafeManagement.Repositories
             }
         }
 
+        // Xóa user theo Id
         public bool DeleteUser(int id)
         {
             using (var conn = GetConnection())
@@ -152,6 +158,7 @@ namespace CafeManagement.Repositories
             }
         }
 
+        // Kiểm tra username đã có chưa
         private bool IsUsernameExists(string username)
         {
             using (var conn = GetConnection())

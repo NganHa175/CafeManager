@@ -187,6 +187,7 @@
             UserData.Location = new Point(12, 12);
             UserData.Name = "UserData";
             UserData.ReadOnly = true;
+            UserData.RowHeadersVisible = false;
             UserData.RowHeadersWidth = 62;
             UserData.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             UserData.Size = new Size(482, 650);
