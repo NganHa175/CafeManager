@@ -1,73 +1,118 @@
 ﻿using System;
-using System.Data;
 using System.Windows.Forms;
+using CafeManagement.Models;
 using CafeManagement.Repositories;
 
 namespace CafeManagement.Forms.Users
 {
     public partial class UserForm : Form
     {
+        private const string RoleAdmin = "Admin";
+        private const string RoleStaff = "Staff";
+
         private readonly UserRepository _userRepository = new UserRepository();
-        private string currentLoginRole = "Admin";
-        private string oldUsername = "";
+        private int _selectedUserId = 0;
+        private string _selectedUserRole = "";
 
         public UserForm()
         {
             InitializeComponent();
+            UserData.AutoGenerateColumns = false;
         }
 
-        // Sự kiện chạy khi Form vừa được bật lên
         private void UserForm_Load_1(object sender, EventArgs e)
         {
-            LoadUserList();
             LoadRoleComboBox();
+            LoadUserList();
         }
-        // Load dữ liệu thật từ file SQLite lên DataGridView
+
+        // ===================== HÀM TIỆN ÍCH HIỂN THỊ THÔNG BÁO =====================
+
+        private static void ShowInfo(string message) =>
+            MessageBox.Show(message, "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+        private static void ShowWarning(string message) =>
+            MessageBox.Show(message, "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
+        private static void ShowError(string message) =>
+            MessageBox.Show(message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+        // ===================== PHÂN QUYỀN =====================
+
+        // Quét các Form đang mở, nếu Label ở sidebar ghi "Staff" thì không cho dùng chức năng
+        private bool CheckAdminPermission()
+        {
+            foreach (Form f in Application.OpenForms)
+            {
+                if (f != this && HasStaffRoleLabel(f))
+                {
+                    ShowWarning("Chỉ có tài khoản quyền Admin mới được phép truy cập vào tính năng này!");
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // Tìm Label có dòng cuối cùng là "Staff" (đệ quy vào các control con)
+        private static bool HasStaffRoleLabel(Control parent)
+        {
+            foreach (Control c in parent.Controls)
+            {
+                if (c is Label lbl &&
+                    GetLastLine(lbl.Text).Equals(RoleStaff, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+                if (c.HasChildren && HasStaffRoleLabel(c))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Lấy dòng cuối của một chuỗi (xử lý được cả "\n" lẫn "\r\n")
+        private static string GetLastLine(string text)
+        {
+            text = text.Trim();
+            return text.Substring(text.LastIndexOf('\n') + 1).Trim();
+        }
+
+        // ===================== TẢI DỮ LIỆU =====================
+
         private void LoadUserList()
         {
             try
             {
-                DataTable dt = _userRepository.GetAllUsers();
-                UserData.DataSource = dt;
-
-                //Tiêu đề các cột trên DataGridView
-                if (UserData.Columns["Username"] != null) UserData.Columns["Username"].HeaderText = "Tài khoản";
-                if (UserData.Columns["Password"] != null) UserData.Columns["Password"].HeaderText = "Mật khẩu";
-                if (UserData.Columns["FullName"] != null) UserData.Columns["FullName"].HeaderText = "Tên hiển thị";
-                if (UserData.Columns["Role"] != null) UserData.Columns["Role"].HeaderText = "Quyền hạn";
+                UserData.DataSource = _userRepository.GetAllUsers();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Lỗi tải danh sách tài khoản: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowError("Lỗi tải danh sách tài khoản: " + ex.Message);
             }
         }
 
         private void LoadRoleComboBox()
         {
-            AuthorityComboBox.Items.Clear();
-            AuthorityComboBox.Items.Add("Admin");
-            AuthorityComboBox.Items.Add("Staff");
-            if (AuthorityComboBox.Items.Count > 0)
-                AuthorityComboBox.SelectedIndex = 0;
+            UsernameCB.DropDownStyle = ComboBoxStyle.DropDownList; // chỉ cho chọn, không cho gõ tay
+            UsernameCB.Items.Clear();
+            UsernameCB.Items.Add(RoleAdmin);
+            UsernameCB.Items.Add(RoleStaff);
+            UsernameCB.SelectedIndex = 0;
         }
 
-        // Click chọn dòng trên DataGridView màu đen, đẩy thông tin ngược lên ô nhập liệu
+        // ===================== CHỌN DÒNG TRÊN BẢNG =====================
+
         private void UserData_CellClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex >= 0 && UserData.Rows[e.RowIndex].Cells["Username"].Value != null && !string.IsNullOrWhiteSpace(UserData.Rows[e.RowIndex].Cells["Username"].Value.ToString()))
+            if (e.RowIndex >= 0 && UserData.Rows[e.RowIndex].DataBoundItem is User selectedUser)
             {
-                DataGridViewRow row = UserData.Rows[e.RowIndex];
-
-                AccountName.Text = row.Cells["Username"].Value?.ToString();
-                Password.Text = row.Cells["Password"].Value?.ToString();
-                UsernameDisplay.Text = row.Cells["FullName"].Value?.ToString();
-                AuthorityComboBox.SelectedItem = row.Cells["Role"].Value?.ToString();
-
-                // Ghi nhớ tên tài khoản cũ trước khi gõ sửa chữ
-                oldUsername = AccountName.Text;
-
-                // MỞ KHÓA HOÀN TOÀN
-                AccountName.ReadOnly = false;
+                _selectedUserId = selectedUser.Id;
+                _selectedUserRole = selectedUser.Role;
+                AccountNameTB.Text = selectedUser.Username;
+                PasswordTB.Text = selectedUser.Password;
+                UsernameDisplayTB.Text = selectedUser.FullName;
+                UsernameCB.SelectedItem = selectedUser.Role;
             }
             else
             {
@@ -75,160 +120,150 @@ namespace CafeManagement.Forms.Users
             }
         }
 
+        // ===================== CÁC NÚT CHỨC NĂNG =====================
 
         // NÚT THÊM
         private void AddButton_Click(object sender, EventArgs e)
         {
-            if (currentLoginRole != "Admin")
+            if (!CheckAdminPermission()) return;
+
+            if (string.IsNullOrWhiteSpace(AccountNameTB.Text) || string.IsNullOrWhiteSpace(PasswordTB.Text))
             {
-                MessageBox.Show("Chỉ có tài khoản quyền Admin mới được phép thêm tài khoản mới!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning("Vui lòng nhập đầy đủ Tài khoản và Mật khẩu!");
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(AccountName.Text) || string.IsNullOrWhiteSpace(Password.Text))
+            if (_userRepository.AddUser(BuildUserFromInputs()))
             {
-                MessageBox.Show("Vui lòng nhập đầy đủ Tài khoản và Mật khẩu!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            bool isSuccess = _userRepository.AddUser(
-                AccountName.Text,
-                Password.Text,
-                UsernameDisplay.Text,
-                AuthorityComboBox.SelectedItem.ToString()
-            );
-
-            if (isSuccess)
-            {
-                MessageBox.Show("Thêm tài khoản thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                LoadUserList();
-                ClearFields();
+                ShowInfo("Thêm tài khoản thành công!");
+                RefreshAfterChange();
             }
             else
             {
-                MessageBox.Show("Thêm thất bại! Tài khoản này có thể đã tồn tại trong hệ thống.", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowError("Thêm thất bại! Tên tài khoản đã tồn tại.");
             }
         }
 
         // NÚT SỬA
         private void ChangeButton_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(AccountName.Text))
+            if (!CheckAdminPermission()) return;
+
+            if (_selectedUserId == 0 || string.IsNullOrWhiteSpace(AccountNameTB.Text))
             {
-                MessageBox.Show("Vui lòng nhập tên tài khoản mới!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning("Vui lòng chọn một tài khoản trên bảng trước khi sửa!");
                 return;
             }
 
-            try
+            if (_userRepository.UpdateUser(BuildUserFromInputs(_selectedUserId)))
             {
-                // Thực hiện lệnh cập nhật trong file SQLite
-                using (var cmd = CafeManagement.Data.Database.Connection.CreateCommand())
-                {
-                    // Lệnh SQL: Cập nhật lại toàn bộ thông tin dựa theo tên tài khoản gốc ban đầu
-                    cmd.CommandText = @"
-                        UPDATE Users 
-                        SET Username = $newUsername, FullName = $fullName, Role = $role, Password = $password
-                        WHERE Username = $oldUsername";
-
-                    cmd.Parameters.AddWithValue("$newUsername", AccountName.Text.Trim());
-                    cmd.Parameters.AddWithValue("$fullName", UsernameDisplay.Text);
-                    cmd.Parameters.AddWithValue("$role", AuthorityComboBox.SelectedItem.ToString());
-                    cmd.Parameters.AddWithValue("$password", Password.Text);
-                    cmd.Parameters.AddWithValue("$oldUsername", oldUsername);
-
-                    int rowsAffected = cmd.ExecuteNonQuery();
-                    if (rowsAffected > 0)
-                    {
-                        MessageBox.Show("Cập nhật và đổi tên tài khoản thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        LoadUserList();
-                        ClearFields();
-                    }
-                    else
-                    {
-                        MessageBox.Show("Không tìm thấy tài khoản cũ để cập nhật!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    }
-                }
+                ShowInfo("Cập nhật tài khoản thành công!");
+                RefreshAfterChange();
             }
-            catch (Exception ex)
+            else
             {
-                MessageBox.Show("Lỗi khi sửa tài khoản: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowError("Cập nhật thất bại!");
             }
         }
 
         // NÚT ĐỔI MẬT KHẨU
         private void ChangePasswordButton_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(AccountName.Text) || string.IsNullOrWhiteSpace(Password.Text))
+            if (!CheckAdminPermission()) return;
+
+            if (string.IsNullOrWhiteSpace(AccountNameTB.Text) || string.IsNullOrWhiteSpace(PasswordTB.Text))
             {
-                MessageBox.Show("Vui lòng nhập tài khoản và mật khẩu mới cần đổi!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning("Vui lòng nhập tài khoản và mật khẩu mới!");
                 return;
             }
 
-            bool isSuccess = _userRepository.ChangePassword(AccountName.Text, Password.Text);
-
-            if (isSuccess)
+            if (_userRepository.ChangePassword(AccountNameTB.Text, PasswordTB.Text))
             {
-                MessageBox.Show("Đổi mật khẩu thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                LoadUserList();
-                ClearFields();
+                ShowInfo("Đổi mật khẩu thành công!");
+                RefreshAfterChange();
             }
             else
             {
-                MessageBox.Show("Đổi mật khẩu thất bại!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowError("Đổi mật khẩu thất bại! Kiểm tra lại tên tài khoản.");
             }
         }
 
         // NÚT XÓA
         private void DeleteButton_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(AccountName.Text))
+            if (!CheckAdminPermission()) return;
+
+            if (_selectedUserId == 0)
             {
-                MessageBox.Show("Vui lòng chọn tài khoản cần xóa!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning("Vui lòng chọn tài khoản cần xóa trên bảng!");
                 return;
             }
 
-            // Kiểm tra ràng buộc không cho xóa tài khoản Admin
-            if (AuthorityComboBox.SelectedItem?.ToString() == "Admin")
+            if (string.Equals(_selectedUserRole, RoleAdmin, StringComparison.OrdinalIgnoreCase))
             {
-                MessageBox.Show("Không được phép xóa tài khoản thuộc nhóm quyền Admin!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowError("Không được phép xóa tài khoản thuộc nhóm quyền Admin!");
                 return;
             }
 
-            DialogResult dialogResult = MessageBox.Show($"Bạn có chắc chắn muốn xóa tài khoản {AccountName.Text}?", "Xác nhận xóa", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (dialogResult == DialogResult.Yes)
+            DialogResult confirm = MessageBox.Show(
+                $"Bạn có chắc chắn muốn xóa tài khoản {AccountNameTB.Text}?",
+                "Xác nhận xóa", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+            if (confirm != DialogResult.Yes) return;
+
+            if (_userRepository.DeleteUser(_selectedUserId))
             {
-                bool isSuccess = _userRepository.DeleteUser(AccountName.Text);
-                if (isSuccess)
-                {
-                    MessageBox.Show("Xóa tài khoản thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    LoadUserList();
-                    ClearFields();
-                }
-                else
-                {
-                    MessageBox.Show("Xóa tài khoản thất bại!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
+                ShowInfo("Xóa tài khoản thành công!");
+                RefreshAfterChange();
             }
+            else
+            {
+                ShowError("Xóa tài khoản thất bại!");
+            }
+        }
+
+        // ===================== HÀM HỖ TRỢ =====================
+
+        // Tạo đối tượng User từ các ô nhập liệu (id = 0 khi thêm mới)
+        private User BuildUserFromInputs(int id = 0)
+        {
+            return new User
+            {
+                Id = id,
+                Username = AccountNameTB.Text.Trim(),
+                Password = PasswordTB.Text,
+                FullName = UsernameDisplayTB.Text.Trim(),
+                Role = UsernameCB.SelectedItem?.ToString() ?? RoleStaff
+            };
+        }
+
+        // Tải lại bảng và xóa trắng ô nhập sau khi thêm/sửa/xóa thành công
+        private void RefreshAfterChange()
+        {
+            LoadUserList();
+            ClearFields();
         }
 
         private void ClearFields()
         {
-            AccountName.Text = "";
-            Password.Text = "";
-            UsernameDisplay.Text = "";
-            if (AuthorityComboBox.Items.Count > 0) AuthorityComboBox.SelectedIndex = 0;
-            AccountName.ReadOnly = false;
+            _selectedUserId = 0;
+            _selectedUserRole = "";
+            AccountNameTB.Text = "";
+            PasswordTB.Text = "";
+            UsernameDisplayTB.Text = "";
+            UsernameCB.SelectedIndex = 0;
         }
 
-        // --- Giữ nguyên các hàm trống tránh lỗi liên kết Designer ---
+        // Giữ nguyên các hàm sự kiện trống tránh lỗi liên kết Designer
         private void AccountLabel_Click(object sender, EventArgs e) { }
-        private void AccountName_TextChanged(object sender, EventArgs e) { }
         private void PasswordLabel_Click(object sender, EventArgs e) { }
-        private void Password_TextChanged(object sender, EventArgs e) { }
         private void UsernameDisplayLabel_Click(object sender, EventArgs e) { }
-        private void UsernameDisplay_TextChanged(object sender, EventArgs e) { }
         private void AuthorityLabel_Click(object sender, EventArgs e) { }
-        private void AuthorityComboBox_SelectedIndexChanged(object sender, EventArgs e) { }
-        private void label5_Click(object sender, EventArgs e) { }
+        private void AccountNameTB_TextChanged(object sender, EventArgs e) { }
+        private void PasswordTB_TextChanged(object sender, EventArgs e) { }
+        private void UsernameDisplayTB_TextChanged(object sender, EventArgs e) { }
+        private void UsernameCB_SelectedIndexChanged(object sender, EventArgs e) { }
+        private void CoffeeLabel_Click(object sender, EventArgs e) { }
+        private void UserData_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
     }
 }
