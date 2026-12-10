@@ -1,27 +1,16 @@
-﻿using CafeManagement.Helpers;
+using CafeManagement.Helpers;
 using CafeManagement.Models;
 using CafeManagement.Repositories;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
-using System.Xml.Linq;
 
 namespace CafeManagement.Forms.Tables
 {
     public partial class TableForm : Form
     {
-        List<CafeTable> lsTables;
-        List<string> lsStatus = new List<string>() { "Empty", "Occupied", "Paid" };
-        TableRepository _tableRepo = new TableRepository();
-        CafeTable tableSelected;
+        private List<CafeTable> lsTables = new();
+        private readonly List<string> lsStatus = new() { "Empty", "Occupied", "Paid" };
+        private readonly TableRepository _tableRepo = new();
+        private CafeTable? tableSelected;
+
         public TableForm()
         {
             InitializeComponent();
@@ -30,101 +19,130 @@ namespace CafeManagement.Forms.Tables
         public void LoadData()
         {
             lsTables = _tableRepo.GetAll();
-            if (lsTables != null && lsTables.Count > 0)
-            {
-                int maxID = lsTables.Max(table => table.Id);
-                int nextID = maxID + 1;
-                tbTbID.Text = nextID.ToString();
-            }
-            else
-                tbTbID.Text = "1";
+            SetNextTableId();
 
             dgvTable.DataSource = null;
             dgvTable.DataSource = lsTables;
-            dgvTable.Columns["Id"].Visible = false;
+            dgvTable.ClearSelection();
 
-            lbTbCount.Text = $"Total: {lsTables.Count} table(s)";
-
+            lbTbCount.Text = $"{lsTables.Count} tables";
+            tableSelected = null;
             BindData(null);
         }
 
-        public void BindData(CafeTable table)
+        private void SetNextTableId()
+        {
+            if (lsTables.Count > 0)
+            {
+                int nextID = lsTables.Max(table => table.Id) + 1;
+                tbTbID.Text = nextID.ToString();
+            }
+            else
+            {
+                tbTbID.Text = "1";
+            }
+        }
+
+        public void BindData(CafeTable? table)
         {
             if (table != null)
             {
                 tbTbID.Text = table.Id.ToString();
                 tbTbName.Text = table.TableName;
-                cbbStatus.Text = table.Status;
+                cbbStatus.SelectedItem = table.Status;
             }
             else
             {
+                SetNextTableId();
                 tbTbName.Text = "";
-                cbbStatus.SelectedIndex = 0;
+                if (cbbStatus.Items.Count > 0)
+                    cbbStatus.SelectedIndex = 0;
             }
         }
 
         public CafeTable GetTable()
         {
-            CafeTable table = new CafeTable();
-            table.Id = Convert.ToInt32(tbTbID.Text);
-            table.TableName = tbTbName.Text;
-            table.Status = cbbStatus.Text;
-            return table;
+            return new CafeTable
+            {
+                Id = int.TryParse(tbTbID.Text, out int id) ? id : 0,
+                TableName = tbTbName.Text.Trim(),
+                Status = cbbStatus.SelectedItem?.ToString() ?? "Empty",
+            };
         }
 
-        private void TableForm_Load(object sender, EventArgs e)
+        private void TableForm_Load(object? sender, EventArgs e)
         {
             cbbStatus.DataSource = lsStatus;
             LoadData();
         }
 
-        private void btnAddTb_Click(object sender, EventArgs e)
+        private void dgvTable_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (dgvTable.Columns[e.ColumnIndex].Name == "Status" && e.Value is string status && e.CellStyle != null)
+            {
+                e.CellStyle.Font = Theme.MakeFont(9.5f, FontStyle.Bold);
+                e.CellStyle.ForeColor = status switch
+                {
+                    "Empty" => Theme.Success,
+                    "Occupied" => Theme.Warning,
+                    _ => Theme.TextMuted,
+                };
+            }
+        }
+
+        private void btnAddTb_Click(object? sender, EventArgs e)
         {
             try
             {
+                if (!ValidateInput()) return;
                 CafeTable table = GetTable();
-                if (!ValidateInput())
-                    return;
                 _tableRepo.Add(table);
                 ToastForm.Success("Table added successfully!");
                 LoadData();
             }
             catch (Exception ex)
             {
-                ToastForm.Error(ex.ToString());
+                ToastForm.Error(ex.Message);
             }
         }
 
-        private void dgvTable_CellClick(object sender, DataGridViewCellEventArgs e)
+        private void dgvTable_CellClick(object? sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex < 0) return;
+            if (e.RowIndex < 0 || e.RowIndex >= lsTables.Count) return;
             tableSelected = lsTables[e.RowIndex];
             BindData(tableSelected);
         }
 
-        private void btnUpdateTb_Click(object sender, EventArgs e)
+        private void btnUpdateTb_Click(object? sender, EventArgs e)
         {
             try
             {
                 if (tableSelected == null)
                 {
-                    ToastForm.Warning("Please select a table to update."); 
+                    ToastForm.Warning("Please select a table to update.");
                     return;
                 }
+                if (!ValidateInput()) return;
                 CafeTable table = GetTable();
-                if (!ValidateInput())
-                    return;
+                table.Id = tableSelected.Id;
                 _tableRepo.Update(table);
                 ToastForm.Success("Table updated successfully!");
                 LoadData();
             }
             catch (Exception ex)
             {
-                ToastForm.Error(ex.ToString());
+                ToastForm.Error(ex.Message);
             }
         }
 
-        private void btnDeleteTb_Click(object sender, EventArgs e)
+        private void btnClearTb_Click(object? sender, EventArgs e)
+        {
+            tableSelected = null;
+            BindData(null);
+            dgvTable.ClearSelection();
+        }
+
+        private void btnDeleteTb_Click(object? sender, EventArgs e)
         {
             try
             {
@@ -133,8 +151,7 @@ namespace CafeManagement.Forms.Tables
                     ToastForm.Warning("Please select a table to delete.");
                     return;
                 }
-                var confirm = MessageBox.Show
-                (
+                var confirm = MessageBox.Show(
                     "Are you sure you want to delete this table?",
                     "Confirm Delete",
                     MessageBoxButtons.YesNo,
@@ -149,11 +166,11 @@ namespace CafeManagement.Forms.Tables
             }
             catch (Exception ex)
             {
-                ToastForm.Error(ex.ToString());
+                ToastForm.Error(ex.Message);
             }
         }
 
-        private void tbSearch_TextChanged(object sender, EventArgs e)
+        private void tbSearch_TextChanged(object? sender, EventArgs e)
         {
             string keyword = tbSearch.Text.Trim();
             if (string.IsNullOrEmpty(keyword))
@@ -163,14 +180,12 @@ namespace CafeManagement.Forms.Tables
             else
             {
                 lsTables = _tableRepo.Search(keyword);
-
                 dgvTable.DataSource = null;
                 dgvTable.DataSource = lsTables;
-                dgvTable.Columns["Id"].Visible = false;
+                dgvTable.ClearSelection();
 
-
-                lbTbCount.Text = $"Total: {lsTables.Count} table(s)";
-
+                lbTbCount.Text = $"{lsTables.Count} tables";
+                tableSelected = null;
                 BindData(null);
             }
         }

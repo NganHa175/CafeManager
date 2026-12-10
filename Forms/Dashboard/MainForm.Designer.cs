@@ -1,4 +1,4 @@
-﻿using CafeManagement.Helpers;
+using CafeManagement.Helpers;
 
 namespace CafeManagement.Forms.Dashboard
 {
@@ -61,11 +61,6 @@ namespace CafeManagement.Forms.Dashboard
                 Padding = new Padding(22, 0, 0, 0),
             };
 
-            btnMenu = CreateSidebarButton("🍽  Menu");
-            btnTables = CreateSidebarButton("🪑  Tables");
-            btnOrders = CreateSidebarButton("📋  Orders");
-            btnStatistics = CreateSidebarButton("📊  Statistics");
-            btnUsers = CreateSidebarButton("👤  Users");
             var divider = new Panel
             {
                 Dock = DockStyle.Top,
@@ -84,6 +79,7 @@ namespace CafeManagement.Forms.Dashboard
             btnTables = CreateSidebarButton("🪑   Tables");
             btnOrders = CreateSidebarButton("📋   Orders");
             btnStatistics = CreateSidebarButton("📊   Statistics");
+            btnUsers = CreateSidebarButton("👤   Users");
 
             btnLogout = new Button
             {

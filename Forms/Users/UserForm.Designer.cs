@@ -1,311 +1,314 @@
-﻿namespace CafeManagement.Forms.Users
+using CafeManagement.Helpers;
+
+namespace CafeManagement.Forms.Users
 {
     partial class UserForm
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+        private Label lblTitle = null!;
+        private Label lblUserCount = null!;
+        private Label AccountLabel = null!;
+        private Label PasswordLabel = null!;
+        private Label UsernameDisplayLabel = null!;
+        private Label AuthorityLabel = null!;
+        private TextBox AccountNameTB = null!;
+        private TextBox PasswordTB = null!;
+        private TextBox UsernameDisplayTB = null!;
+        private ComboBox UsernameCB = null!;
+        private Button AddButton = null!;
+        private Button DeleteButton = null!;
+        private Button ChangeButton = null!;
+        private Button ChangePasswordButton = null!;
+        private DataGridView UserData = null!;
+        private DataGridViewTextBoxColumn Id = null!;
+        private DataGridViewTextBoxColumn Username = null!;
+        private DataGridViewTextBoxColumn Password = null!;
+        private DataGridViewTextBoxColumn FullName = null!;
+        private DataGridViewTextBoxColumn Role = null!;
+
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
-            {
                 components.Dispose();
-            }
             base.Dispose(disposing);
         }
 
-        #region Windows Form Designer generated code
-
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
-            AccountLabel = new Label();
-            PasswordLabel = new Label();
-            UsernameDisplayLabel = new Label();
-            AccountNameTB = new TextBox();
-            PasswordTB = new TextBox();
-            UsernameDisplayTB = new TextBox();
-            UsernameCB = new ComboBox();
-            AddButton = new Button();
-            DeleteButton = new Button();
-            ChangeButton = new Button();
-            ChangePasswordButton = new Button();
-            UserData = new DataGridView();
-            Id = new DataGridViewTextBoxColumn();
-            Username = new DataGridViewTextBoxColumn();
-            Password = new DataGridViewTextBoxColumn();
-            FullName = new DataGridViewTextBoxColumn();
-            Role = new DataGridViewTextBoxColumn();
-            AuthorityLabel = new Label();
-            CoffeeLabel = new Label();
-            ((System.ComponentModel.ISupportInitialize)UserData).BeginInit();
-            SuspendLayout();
-            // 
-            // AccountLabel
-            // 
-            AccountLabel.AutoSize = true;
-            AccountLabel.Font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            AccountLabel.Location = new Point(513, 11);
-            AccountLabel.Name = "AccountLabel";
-            AccountLabel.Size = new Size(104, 28);
-            AccountLabel.TabIndex = 0;
-            AccountLabel.Text = "Username";
-            AccountLabel.Click += AccountLabel_Click;
-            // 
-            // PasswordLabel
-            // 
-            PasswordLabel.AutoSize = true;
-            PasswordLabel.Font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            PasswordLabel.Location = new Point(520, 66);
-            PasswordLabel.Name = "PasswordLabel";
-            PasswordLabel.Size = new Size(97, 28);
-            PasswordLabel.TabIndex = 1;
-            PasswordLabel.Text = "Password";
-            PasswordLabel.Click += PasswordLabel_Click;
-            // 
-            // UsernameDisplayLabel
-            // 
-            UsernameDisplayLabel.AutoSize = true;
-            UsernameDisplayLabel.Font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            UsernameDisplayLabel.Location = new Point(519, 121);
-            UsernameDisplayLabel.Name = "UsernameDisplayLabel";
-            UsernameDisplayLabel.Size = new Size(98, 28);
-            UsernameDisplayLabel.TabIndex = 2;
-            UsernameDisplayLabel.Text = "FullName";
-            UsernameDisplayLabel.Click += UsernameDisplayLabel_Click;
-            // 
-            // AccountNameTB
-            // 
-            AccountNameTB.BackColor = SystemColors.Info;
-            AccountNameTB.BorderStyle = BorderStyle.FixedSingle;
-            AccountNameTB.Location = new Point(623, 12);
-            AccountNameTB.Name = "AccountNameTB";
-            AccountNameTB.Size = new Size(238, 31);
-            AccountNameTB.TabIndex = 3;
-            AccountNameTB.TextChanged += AccountNameTB_TextChanged;
-            // 
-            // PasswordTB
-            // 
-            PasswordTB.BackColor = SystemColors.Info;
-            PasswordTB.BorderStyle = BorderStyle.FixedSingle;
-            PasswordTB.Location = new Point(623, 67);
-            PasswordTB.Name = "PasswordTB";
-            PasswordTB.Size = new Size(238, 31);
-            PasswordTB.TabIndex = 4;
-            PasswordTB.TextChanged += PasswordTB_TextChanged;
-            // 
-            // UsernameDisplayTB
-            // 
-            UsernameDisplayTB.BackColor = SystemColors.Info;
-            UsernameDisplayTB.BorderStyle = BorderStyle.FixedSingle;
-            UsernameDisplayTB.Location = new Point(623, 122);
-            UsernameDisplayTB.Name = "UsernameDisplayTB";
-            UsernameDisplayTB.Size = new Size(238, 31);
-            UsernameDisplayTB.TabIndex = 5;
-            UsernameDisplayTB.TextChanged += UsernameDisplayTB_TextChanged;
-            // 
-            // UsernameCB
-            // 
-            UsernameCB.BackColor = SystemColors.Info;
-            UsernameCB.FormattingEnabled = true;
-            UsernameCB.Location = new Point(623, 178);
-            UsernameCB.Name = "UsernameCB";
-            UsernameCB.Size = new Size(238, 33);
-            UsernameCB.TabIndex = 6;
-            UsernameCB.SelectedIndexChanged += UsernameCB_SelectedIndexChanged;
-            // 
-            // AddButton
-            // 
-            AddButton.BackColor = Color.FromArgb(101, 67, 33);
-            AddButton.Font = new Font("Segoe UI Semibold", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            AddButton.ForeColor = Color.White;
-            AddButton.Location = new Point(515, 418);
-            AddButton.Name = "AddButton";
-            AddButton.Size = new Size(156, 92);
-            AddButton.TabIndex = 7;
-            AddButton.Text = "Thêm";
-            AddButton.UseVisualStyleBackColor = false;
-            AddButton.Click += AddButton_Click;
-            // 
-            // DeleteButton
-            // 
-            DeleteButton.BackColor = Color.FromArgb(101, 67, 33);
-            DeleteButton.Font = new Font("Segoe UI Semibold", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            DeleteButton.ForeColor = Color.White;
-            DeleteButton.Location = new Point(696, 418);
-            DeleteButton.Name = "DeleteButton";
-            DeleteButton.Size = new Size(156, 92);
-            DeleteButton.TabIndex = 8;
-            DeleteButton.Text = "Xóa";
-            DeleteButton.UseVisualStyleBackColor = false;
-            DeleteButton.Click += DeleteButton_Click;
-            // 
-            // ChangeButton
-            // 
-            ChangeButton.BackColor = Color.FromArgb(101, 67, 33);
-            ChangeButton.Font = new Font("Segoe UI Semibold", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            ChangeButton.ForeColor = Color.White;
-            ChangeButton.Location = new Point(515, 530);
-            ChangeButton.Name = "ChangeButton";
-            ChangeButton.Size = new Size(156, 92);
-            ChangeButton.TabIndex = 9;
-            ChangeButton.Text = "Sửa";
-            ChangeButton.UseVisualStyleBackColor = false;
-            ChangeButton.Click += ChangeButton_Click;
-            // 
-            // ChangePasswordButton
-            // 
-            ChangePasswordButton.BackColor = Color.FromArgb(101, 67, 33);
-            ChangePasswordButton.Font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            ChangePasswordButton.ForeColor = Color.White;
-            ChangePasswordButton.Location = new Point(696, 530);
-            ChangePasswordButton.Name = "ChangePasswordButton";
-            ChangePasswordButton.Size = new Size(156, 92);
-            ChangePasswordButton.TabIndex = 10;
-            ChangePasswordButton.Text = "Đổi mật khẩu";
-            ChangePasswordButton.UseVisualStyleBackColor = false;
-            ChangePasswordButton.Click += ChangePasswordButton_Click;
-            // 
-            // UserData
-            // 
-            UserData.AllowUserToAddRows = false;
-            UserData.AllowUserToDeleteRows = false;
-            UserData.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            UserData.BackgroundColor = SystemColors.Info;
-            UserData.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            this.Text = "User Management";
+            this.FormBorderStyle = FormBorderStyle.None;
+            this.BackColor = Theme.Cream;
+            this.Padding = new Padding(28, 20, 28, 20);
+
+            lblTitle = new Label
+            {
+                Text = "Users",
+                Font = Theme.MakeFont(20, FontStyle.Bold),
+                ForeColor = Theme.TextDark,
+                Dock = DockStyle.Top,
+                Height = 44,
+                TextAlign = ContentAlignment.MiddleLeft,
+            };
+
+            var pnlTopSpacer = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 14,
+                BackColor = Theme.Cream,
+            };
+
+            var pnlMain = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Theme.Cream,
+            };
+
+            UserData = new DataGridView
+            {
+                Dock = DockStyle.Fill,
+                ReadOnly = true,
+                AutoGenerateColumns = false,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                MultiSelect = false,
+                BackgroundColor = Color.White,
+                BorderStyle = BorderStyle.None,
+                RowHeadersVisible = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                Font = Theme.MakeFont(10),
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                EnableHeadersVisualStyles = false,
+                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
+                GridColor = Theme.Border,
+                ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None,
+                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
+                ColumnHeadersHeight = 42,
+            };
+            UserData.RowTemplate.Height = 40;
+
+            Id = new DataGridViewTextBoxColumn
+            {
+                Name = "Id",
+                HeaderText = "ID",
+                DataPropertyName = "Id",
+                FillWeight = 10,
+                ReadOnly = true,
+            };
+            Username = new DataGridViewTextBoxColumn
+            {
+                Name = "Username",
+                HeaderText = "Username",
+                DataPropertyName = "Username",
+                FillWeight = 24,
+                ReadOnly = true,
+            };
+            Password = new DataGridViewTextBoxColumn
+            {
+                Name = "Password",
+                HeaderText = "Password",
+                DataPropertyName = "Password",
+                FillWeight = 22,
+                ReadOnly = true,
+            };
+            FullName = new DataGridViewTextBoxColumn
+            {
+                Name = "FullName",
+                HeaderText = "Full Name",
+                DataPropertyName = "FullName",
+                FillWeight = 28,
+                ReadOnly = true,
+            };
+            Role = new DataGridViewTextBoxColumn
+            {
+                Name = "Role",
+                HeaderText = "Role",
+                DataPropertyName = "Role",
+                FillWeight = 16,
+                ReadOnly = true,
+            };
             UserData.Columns.AddRange(new DataGridViewColumn[] { Id, Username, Password, FullName, Role });
-            UserData.GridColor = Color.Wheat;
-            UserData.Location = new Point(12, 12);
-            UserData.Name = "UserData";
-            UserData.ReadOnly = true;
-            UserData.RowHeadersVisible = false;
-            UserData.RowHeadersWidth = 62;
-            UserData.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            UserData.Size = new Size(482, 650);
-            UserData.TabIndex = 11;
+
+            UserData.ColumnHeadersDefaultCellStyle.BackColor = Theme.HeaderBack;
+            UserData.ColumnHeadersDefaultCellStyle.ForeColor = Theme.TextMuted;
+            UserData.ColumnHeadersDefaultCellStyle.SelectionBackColor = Theme.HeaderBack;
+            UserData.ColumnHeadersDefaultCellStyle.SelectionForeColor = Theme.TextMuted;
+            UserData.ColumnHeadersDefaultCellStyle.Font = Theme.MakeFont(9.5f, FontStyle.Bold);
+            UserData.ColumnHeadersDefaultCellStyle.Padding = new Padding(12, 0, 12, 0);
+            UserData.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
+
+            UserData.DefaultCellStyle.ForeColor = Theme.TextDark;
+            UserData.DefaultCellStyle.SelectionBackColor = Theme.SelectedRow;
+            UserData.DefaultCellStyle.SelectionForeColor = Theme.TextDark;
+            UserData.DefaultCellStyle.Padding = new Padding(12, 0, 12, 0);
+
             UserData.CellClick += UserData_CellClick;
             UserData.CellContentClick += UserData_CellContentClick;
-            // 
-            // Id
-            // 
-            Id.DataPropertyName = "Id";
-            Id.HeaderText = "ID";
-            Id.MinimumWidth = 8;
-            Id.Name = "Id";
-            Id.ReadOnly = true;
-            // 
-            // Username
-            // 
-            Username.DataPropertyName = "Username";
-            Username.HeaderText = "Username";
-            Username.MinimumWidth = 8;
-            Username.Name = "Username";
-            Username.ReadOnly = true;
-            // 
-            // Password
-            // 
-            Password.DataPropertyName = "Password";
-            Password.HeaderText = "Password";
-            Password.MinimumWidth = 8;
-            Password.Name = "Password";
-            Password.ReadOnly = true;
-            // 
-            // FullName
-            // 
-            FullName.DataPropertyName = "FullName";
-            FullName.HeaderText = "FullName";
-            FullName.MinimumWidth = 8;
-            FullName.Name = "FullName";
-            FullName.ReadOnly = true;
-            // 
-            // Role
-            // 
-            Role.DataPropertyName = "Role";
-            Role.HeaderText = "Role";
-            Role.MinimumWidth = 8;
-            Role.Name = "Role";
-            Role.ReadOnly = true;
-            // 
-            // AuthorityLabel
-            // 
-            AuthorityLabel.AutoSize = true;
-            AuthorityLabel.Font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            AuthorityLabel.Location = new Point(566, 178);
-            AuthorityLabel.Name = "AuthorityLabel";
-            AuthorityLabel.Size = new Size(51, 28);
-            AuthorityLabel.TabIndex = 12;
-            AuthorityLabel.Text = "Role";
-            AuthorityLabel.Click += AuthorityLabel_Click;
-            // 
-            // CoffeeLabel
-            // 
-            CoffeeLabel.Font = new Font("Freestyle Script", 48F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            CoffeeLabel.ForeColor = Color.FromArgb(101, 67, 33);
-            CoffeeLabel.Location = new Point(500, 262);
-            CoffeeLabel.Name = "CoffeeLabel";
-            CoffeeLabel.Size = new Size(394, 115);
-            CoffeeLabel.TabIndex = 13;
-            CoffeeLabel.Text = "- Coffee☕-";
-            CoffeeLabel.Click += CoffeeLabel_Click;
-            // 
-            // UserForm
-            // 
-            AutoScaleDimensions = new SizeF(10F, 25F);
-            AutoScaleMode = AutoScaleMode.Font;
-            BackColor = Color.FromArgb(245, 240, 235);
-            ClientSize = new Size(906, 674);
-            Controls.Add(CoffeeLabel);
-            Controls.Add(AuthorityLabel);
-            Controls.Add(UserData);
-            Controls.Add(ChangePasswordButton);
-            Controls.Add(ChangeButton);
-            Controls.Add(DeleteButton);
-            Controls.Add(AddButton);
-            Controls.Add(UsernameCB);
-            Controls.Add(UsernameDisplayTB);
-            Controls.Add(PasswordTB);
-            Controls.Add(AccountNameTB);
-            Controls.Add(UsernameDisplayLabel);
-            Controls.Add(PasswordLabel);
-            Controls.Add(AccountLabel);
-            FormBorderStyle = FormBorderStyle.None;
-            Name = "UserForm";
-            Text = "UserForm";
-            Load += UserForm_Load_1;
-            ((System.ComponentModel.ISupportInitialize)UserData).EndInit();
-            ResumeLayout(false);
-            PerformLayout();
+
+            var pnlBottom = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 40,
+                BackColor = Color.White,
+            };
+
+            lblUserCount = new Label
+            {
+                Text = "0 users",
+                Font = Theme.MakeFont(9),
+                ForeColor = Theme.TextMuted,
+                Location = new Point(14, 12),
+                AutoSize = true,
+            };
+            pnlBottom.Controls.Add(lblUserCount);
+
+            var pnlLeft = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Theme.Border,
+                Padding = new Padding(1),
+            };
+            pnlLeft.Controls.Add(UserData);
+            pnlLeft.Controls.Add(pnlBottom);
+
+            var spacer = new Panel
+            {
+                Dock = DockStyle.Right,
+                Width = 18,
+                BackColor = Theme.Cream,
+            };
+
+            var pnlRight = new Panel
+            {
+                Dock = DockStyle.Right,
+                Width = 310,
+                BackColor = Theme.Border,
+                Padding = new Padding(1),
+            };
+
+            var pnlForm = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.White,
+            };
+
+            var lblForm = new Label
+            {
+                Text = "Account details",
+                Font = Theme.MakeFont(12, FontStyle.Bold),
+                ForeColor = Theme.TextDark,
+                Location = new Point(24, 20),
+                AutoSize = true,
+            };
+
+            AccountLabel = new Label
+            {
+                Text = "Username",
+                Font = Theme.MakeFont(9),
+                ForeColor = Theme.TextMuted,
+                Location = new Point(24, 62),
+                AutoSize = true,
+            };
+            AccountNameTB = new TextBox
+            {
+                Font = Theme.MakeFont(10.5f),
+                Location = new Point(24, 84),
+                Width = 260,
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Color.White,
+            };
+
+            PasswordLabel = new Label
+            {
+                Text = "Password",
+                Font = Theme.MakeFont(9),
+                ForeColor = Theme.TextMuted,
+                Location = new Point(24, 126),
+                AutoSize = true,
+            };
+            PasswordTB = new TextBox
+            {
+                Font = Theme.MakeFont(10.5f),
+                Location = new Point(24, 148),
+                Width = 260,
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Color.White,
+            };
+
+            UsernameDisplayLabel = new Label
+            {
+                Text = "Full Name",
+                Font = Theme.MakeFont(9),
+                ForeColor = Theme.TextMuted,
+                Location = new Point(24, 190),
+                AutoSize = true,
+            };
+            UsernameDisplayTB = new TextBox
+            {
+                Font = Theme.MakeFont(10.5f),
+                Location = new Point(24, 212),
+                Width = 260,
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Color.White,
+            };
+
+            AuthorityLabel = new Label
+            {
+                Text = "Role",
+                Font = Theme.MakeFont(9),
+                ForeColor = Theme.TextMuted,
+                Location = new Point(24, 254),
+                AutoSize = true,
+            };
+            UsernameCB = new ComboBox
+            {
+                Font = Theme.MakeFont(10.5f),
+                Location = new Point(24, 276),
+                Width = 260,
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                ForeColor = Theme.TextDark,
+            };
+
+            AddButton = new Button { Text = "Thêm", Location = new Point(24, 330), Size = new Size(125, 38) };
+            Theme.Primary(AddButton);
+            AddButton.Click += AddButton_Click;
+
+            ChangeButton = new Button { Text = "Sửa", Location = new Point(159, 330), Size = new Size(125, 38) };
+            Theme.Outline(ChangeButton, Theme.Caramel);
+            ChangeButton.Click += ChangeButton_Click;
+
+            ChangePasswordButton = new Button { Text = "Đổi mật khẩu", Location = new Point(24, 376), Size = new Size(125, 38) };
+            Theme.Outline(ChangePasswordButton, Theme.TextMuted);
+            ChangePasswordButton.Font = Theme.MakeFont(9.5f, FontStyle.Bold);
+            ChangePasswordButton.Click += ChangePasswordButton_Click;
+
+            DeleteButton = new Button { Text = "Xóa", Location = new Point(159, 376), Size = new Size(125, 38) };
+            Theme.Outline(DeleteButton, Theme.Danger);
+            DeleteButton.Click += DeleteButton_Click;
+
+            pnlForm.Controls.AddRange(new Control[]
+            {
+                lblForm,
+                AccountLabel, AccountNameTB,
+                PasswordLabel, PasswordTB,
+                UsernameDisplayLabel, UsernameDisplayTB,
+                AuthorityLabel, UsernameCB,
+                AddButton, ChangeButton, ChangePasswordButton, DeleteButton,
+            });
+            pnlRight.Controls.Add(pnlForm);
+
+            pnlMain.Controls.Add(pnlLeft);
+            pnlMain.Controls.Add(spacer);
+            pnlMain.Controls.Add(pnlRight);
+
+            this.Controls.Add(pnlMain);
+            this.Controls.Add(pnlTopSpacer);
+            this.Controls.Add(lblTitle);
+
+            this.Load += UserForm_Load_1;
         }
-
-        #endregion
-
-        private Label AccountLabel;
-        private Label PasswordLabel;
-        private Label UsernameDisplayLabel;
-        private TextBox AccountNameTB;
-        private TextBox PasswordTB;
-        private TextBox UsernameDisplayTB;
-        private ComboBox UsernameCB;
-        private Button AddButton;
-        private Button DeleteButton;
-        private Button ChangeButton;
-        private Button ChangePasswordButton;
-        private DataGridView UserData;
-        private Label AuthorityLabel;
-        private Label CoffeeLabel;
-        private DataGridViewTextBoxColumn Id;
-        private DataGridViewTextBoxColumn Username;
-        private DataGridViewTextBoxColumn Password;
-        private DataGridViewTextBoxColumn FullName;
-        private DataGridViewTextBoxColumn Role;
     }
 }

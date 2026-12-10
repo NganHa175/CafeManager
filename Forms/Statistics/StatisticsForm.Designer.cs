@@ -1,114 +1,201 @@
-﻿using System.Xml.Linq;
-using static System.Net.Mime.MediaTypeNames;
+using CafeManagement.Helpers;
 
 namespace CafeManagement.Forms.Statistics
 {
     partial class StatisticsForm
     {
         private System.ComponentModel.IContainer components = null;
-        private System.Windows.Forms.DateTimePicker dtpFrom;
-        private System.Windows.Forms.DateTimePicker dtpTo;
-        private System.Windows.Forms.Button btnFilter;
-        private System.Windows.Forms.Button btnRefresh;
-        private System.Windows.Forms.DataGridView dgvStatistics;
-        private System.Windows.Forms.Label lblTotalRevenue;
-        private System.Windows.Forms.Label lblFrom;
-        private System.Windows.Forms.Label lblTo;
+
+        private Label lblTitle = null!;
+        private Label lblFrom = null!;
+        private DateTimePicker dtpFrom = null!;
+        private Label lblTo = null!;
+        private DateTimePicker dtpTo = null!;
+        private Button btnFilter = null!;
+        private Button btnRefresh = null!;
+        private DataGridView dgvStatistics = null!;
+        private Label lblOrderCount = null!;
+        private Label lblTotalRevenue = null!;
 
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
-            {
                 components.Dispose();
-            }
             base.Dispose(disposing);
         }
 
         private void InitializeComponent()
         {
-            dtpFrom = new System.Windows.Forms.DateTimePicker();
-            dtpTo = new System.Windows.Forms.DateTimePicker();
-            btnFilter = new System.Windows.Forms.Button();
-            btnRefresh = new System.Windows.Forms.Button();
-            dgvStatistics = new System.Windows.Forms.DataGridView();
-            lblTotalRevenue = new System.Windows.Forms.Label();
-            lblFrom = new System.Windows.Forms.Label();
-            lblTo = new System.Windows.Forms.Label();
-            ((System.ComponentModel.ISupportInitialize)dgvStatistics).BeginInit();
-            SuspendLayout();
+            this.Text = "Thống kê doanh thu";
+            this.BackColor = Theme.Cream;
+            this.Padding = new Padding(28, 20, 28, 20);
 
-            // lblFrom
-            lblFrom.AutoSize = true;
-            lblFrom.Location = new System.Drawing.Point(20, 24);
-            lblFrom.Name = "lblFrom";
-            lblFrom.Size = new System.Drawing.Size(55, 15);
-            lblFrom.Text = "Từ ngày:";
+            lblTitle = new Label
+            {
+                Text = "Statistics",
+                Font = Theme.MakeFont(20, FontStyle.Bold),
+                ForeColor = Theme.TextDark,
+                Dock = DockStyle.Top,
+                Height = 44,
+                TextAlign = ContentAlignment.MiddleLeft,
+            };
 
-            // dtpFrom
-            dtpFrom.Format = System.Windows.Forms.DateTimePickerFormat.Short;
-            dtpFrom.Location = new System.Drawing.Point(81, 20);
-            dtpFrom.Name = "dtpFrom";
-            dtpFrom.Size = new System.Drawing.Size(130, 23);
+            var pnlTop = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 56,
+                BackColor = Theme.Cream,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+                Padding = new Padding(0, 10, 0, 0),
+            };
 
-            // lblTo
-            lblTo.AutoSize = true;
-            lblTo.Location = new System.Drawing.Point(230, 24);
-            lblTo.Name = "lblTo";
-            lblTo.Size = new System.Drawing.Size(61, 15);
-            lblTo.Text = "Đến ngày:";
+            lblFrom = new Label
+            {
+                Text = "Từ ngày:",
+                Font = Theme.MakeFont(9.5f),
+                ForeColor = Theme.TextMuted,
+                AutoSize = true,
+                Margin = new Padding(0, 8, 8, 0),
+            };
 
-            // dtpTo
-            dtpTo.Format = System.Windows.Forms.DateTimePickerFormat.Short;
-            dtpTo.Location = new System.Drawing.Point(297, 20);
-            dtpTo.Name = "dtpTo";
-            dtpTo.Size = new System.Drawing.Size(130, 23);
+            dtpFrom = new DateTimePicker
+            {
+                Format = DateTimePickerFormat.Custom,
+                CustomFormat = "dd/MM/yyyy",
+                Font = Theme.MakeFont(10),
+                Size = new Size(140, 30),
+                Margin = new Padding(0, 4, 20, 0),
+            };
 
-            // btnFilter
-            btnFilter.Location = new System.Drawing.Point(450, 19);
-            btnFilter.Name = "btnFilter";
-            btnFilter.Size = new System.Drawing.Size(95, 25);
-            btnFilter.Text = "Thống kê";
+            lblTo = new Label
+            {
+                Text = "Đến ngày:",
+                Font = Theme.MakeFont(9.5f),
+                ForeColor = Theme.TextMuted,
+                AutoSize = true,
+                Margin = new Padding(0, 8, 8, 0),
+            };
 
-            // btnRefresh
-            btnRefresh.Location = new System.Drawing.Point(555, 19);
-            btnRefresh.Name = "btnRefresh";
-            btnRefresh.Size = new System.Drawing.Size(95, 25);
-            btnRefresh.Text = "Refresh";
+            dtpTo = new DateTimePicker
+            {
+                Format = DateTimePickerFormat.Custom,
+                CustomFormat = "dd/MM/yyyy",
+                Font = Theme.MakeFont(10),
+                Size = new Size(140, 30),
+                Margin = new Padding(0, 4, 20, 0),
+            };
 
-            // dgvStatistics
-            dgvStatistics.AllowUserToAddRows = false;
-            dgvStatistics.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
-            dgvStatistics.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
-            dgvStatistics.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dgvStatistics.Location = new System.Drawing.Point(20, 60);
-            dgvStatistics.Name = "dgvStatistics";
-            dgvStatistics.ReadOnly = true;
-            dgvStatistics.Size = new System.Drawing.Size(760, 340);
+            btnFilter = new Button
+            {
+                Text = "Thống kê",
+                Size = new Size(112, 34),
+                Margin = new Padding(0, 0, 10, 0),
+            };
+            Theme.Primary(btnFilter);
 
-            // lblTotalRevenue
-            lblTotalRevenue.Anchor = System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right;
-            lblTotalRevenue.AutoSize = true;
-            lblTotalRevenue.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
-            lblTotalRevenue.Location = new System.Drawing.Point(530, 415);
-            lblTotalRevenue.Name = "lblTotalRevenue";
-            lblTotalRevenue.Size = new System.Drawing.Size(220, 21);
-            lblTotalRevenue.Text = "Tổng doanh thu: 0 VNĐ";
+            btnRefresh = new Button
+            {
+                Text = "Refresh",
+                Size = new Size(100, 34),
+                Margin = new Padding(0),
+            };
+            Theme.Outline(btnRefresh, Theme.TextMuted);
 
-            // StatisticsForm
-            ClientSize = new System.Drawing.Size(800, 460);
-            Controls.Add(lblFrom);
-            Controls.Add(dtpFrom);
-            Controls.Add(lblTo);
-            Controls.Add(dtpTo);
-            Controls.Add(btnFilter);
-            Controls.Add(btnRefresh);
-            Controls.Add(dgvStatistics);
-            Controls.Add(lblTotalRevenue);
-            Name = "StatisticsForm";
-            Text = "Thống kê doanh thu";
-            ((System.ComponentModel.ISupportInitialize)dgvStatistics).EndInit();
-            ResumeLayout(false);
-            PerformLayout();
+            pnlTop.Controls.AddRange(new Control[]
+            {
+                lblFrom, dtpFrom,
+                lblTo, dtpTo,
+                btnFilter, btnRefresh,
+            });
+
+            dgvStatistics = new DataGridView
+            {
+                Dock = DockStyle.Fill,
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                MultiSelect = false,
+                BackgroundColor = Color.White,
+                BorderStyle = BorderStyle.None,
+                RowHeadersVisible = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                Font = Theme.MakeFont(10),
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                EnableHeadersVisualStyles = false,
+                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
+                GridColor = Theme.Border,
+                ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None,
+                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
+                ColumnHeadersHeight = 42,
+            };
+            dgvStatistics.RowTemplate.Height = 40;
+
+            dgvStatistics.ColumnHeadersDefaultCellStyle.BackColor = Theme.HeaderBack;
+            dgvStatistics.ColumnHeadersDefaultCellStyle.ForeColor = Theme.TextMuted;
+            dgvStatistics.ColumnHeadersDefaultCellStyle.SelectionBackColor = Theme.HeaderBack;
+            dgvStatistics.ColumnHeadersDefaultCellStyle.SelectionForeColor = Theme.TextMuted;
+            dgvStatistics.ColumnHeadersDefaultCellStyle.Font = Theme.MakeFont(9.5f, FontStyle.Bold);
+            dgvStatistics.ColumnHeadersDefaultCellStyle.Padding = new Padding(12, 0, 12, 0);
+            dgvStatistics.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
+
+            dgvStatistics.DefaultCellStyle.ForeColor = Theme.TextDark;
+            dgvStatistics.DefaultCellStyle.SelectionBackColor = Theme.SelectedRow;
+            dgvStatistics.DefaultCellStyle.SelectionForeColor = Theme.TextDark;
+            dgvStatistics.DefaultCellStyle.Padding = new Padding(12, 0, 12, 0);
+
+            var pnlDivider = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 1,
+                BackColor = Theme.Border,
+            };
+
+            var pnlBottom = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 52,
+                BackColor = Color.White,
+                Padding = new Padding(14, 0, 18, 0),
+            };
+
+            lblOrderCount = new Label
+            {
+                Text = "0 đơn hàng",
+                Font = Theme.MakeFont(9.5f),
+                ForeColor = Theme.TextMuted,
+                Dock = DockStyle.Left,
+                AutoSize = true,
+                TextAlign = ContentAlignment.MiddleLeft,
+            };
+
+            lblTotalRevenue = new Label
+            {
+                Text = "Tổng doanh thu: 0 VNĐ",
+                Font = Theme.MakeFont(12, FontStyle.Bold),
+                ForeColor = Theme.CaramelDark,
+                Dock = DockStyle.Right,
+                AutoSize = true,
+                TextAlign = ContentAlignment.MiddleRight,
+            };
+
+            pnlBottom.Controls.Add(lblOrderCount);
+            pnlBottom.Controls.Add(lblTotalRevenue);
+            pnlBottom.Controls.Add(pnlDivider);
+
+            var pnlCard = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Theme.Border,
+                Padding = new Padding(1),
+            };
+            pnlCard.Controls.Add(dgvStatistics);
+            pnlCard.Controls.Add(pnlBottom);
+
+            this.Controls.Add(pnlCard);
+            this.Controls.Add(pnlTop);
+            this.Controls.Add(lblTitle);
         }
     }
 }

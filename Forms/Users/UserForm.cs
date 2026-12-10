@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows.Forms;
 using CafeManagement.Models;
 using CafeManagement.Repositories;
@@ -84,7 +84,10 @@ namespace CafeManagement.Forms.Users
         {
             try
             {
-                UserData.DataSource = _userRepository.GetAllUsers();
+                var users = _userRepository.GetAllUsers();
+                UserData.DataSource = users;
+                UserData.ClearSelection();
+                lblUserCount.Text = $"{users.Count} users";
             }
             catch (Exception ex)
             {

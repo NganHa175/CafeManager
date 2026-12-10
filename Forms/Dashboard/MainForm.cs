@@ -1,4 +1,4 @@
-﻿using CafeManagement.Forms.Auth;
+using CafeManagement.Forms.Auth;
 using CafeManagement.Helpers;
 
 namespace CafeManagement.Forms.Dashboard
@@ -51,7 +51,14 @@ namespace CafeManagement.Forms.Dashboard
                     break;
 
                 case "tables":
-                    pnlContent.Controls.Add(MakePlaceholder("Tables"));
+                    var tableForm = new CafeManagement.Forms.Tables.TableForm
+                    {
+                        TopLevel = false,
+                        FormBorderStyle = FormBorderStyle.None,
+                        Dock = DockStyle.Fill,
+                    };
+                    pnlContent.Controls.Add(tableForm);
+                    tableForm.Show();
                     SetActiveButton(btnTables);
                     break;
 

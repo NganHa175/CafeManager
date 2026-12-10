@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Data;
 using System.Windows.Forms;
+using CafeManagement.Helpers;
 using CafeManagement.Repositories;
 
 namespace CafeManagement.Forms.Statistics
@@ -17,7 +18,7 @@ namespace CafeManagement.Forms.Statistics
             btnRefresh.Click += btnRefresh_Click;
         }
 
-        private void StatisticsForm_Load(object sender, EventArgs e)
+        private void StatisticsForm_Load(object? sender, EventArgs e)
         {
             ResetFilter();
         }
@@ -28,7 +29,7 @@ namespace CafeManagement.Forms.Statistics
             {
                 if (dtpFrom.Value.Date > dtpTo.Value.Date)
                 {
-                    MessageBox.Show("Ngày bắt đầu không được lớn hơn ngày kết thúc!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    ToastForm.Warning("Ngày bắt đầu không được lớn hơn ngày kết thúc!");
                     return;
                 }
 
@@ -37,8 +38,13 @@ namespace CafeManagement.Forms.Statistics
 
                 if (dgvStatistics.Columns["Tổng Tiền"] != null)
                 {
-                    dgvStatistics.Columns["Tổng Tiền"].DefaultCellStyle.Format = "N0";
+                    var col = dgvStatistics.Columns["Tổng Tiền"];
+                    col.DefaultCellStyle.Format = "N0";
+                    col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                    col.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
                 }
+
+                dgvStatistics.ClearSelection();
 
                 long totalRevenue = 0;
                 foreach (DataRow row in dt.Rows)
@@ -46,11 +52,12 @@ namespace CafeManagement.Forms.Statistics
                     totalRevenue += Convert.ToInt64(row["Tổng Tiền"]);
                 }
 
+                lblOrderCount.Text = $"{dt.Rows.Count} đơn hàng";
                 lblTotalRevenue.Text = $"Tổng doanh thu: {totalRevenue:N0} VNĐ";
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Lỗi tải dữ liệu thống kê: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ToastForm.Error("Lỗi tải dữ liệu thống kê: " + ex.Message);
             }
         }
 
@@ -62,12 +69,12 @@ namespace CafeManagement.Forms.Statistics
             LoadStatistics();
         }
 
-        private void btnFilter_Click(object sender, EventArgs e)
+        private void btnFilter_Click(object? sender, EventArgs e)
         {
             LoadStatistics();
         }
 
-        private void btnRefresh_Click(object sender, EventArgs e)
+        private void btnRefresh_Click(object? sender, EventArgs e)
         {
             ResetFilter();
         }

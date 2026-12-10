@@ -1,5 +1,6 @@
-﻿using CafeManagement.Data;
+using CafeManagement.Data;
 using CafeManagement.Models;
+using Microsoft.Data.Sqlite;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,7 +14,9 @@ namespace CafeManagement.Repositories
         public List<CafeTable> GetAll()
         {
             var list = new List<CafeTable>();
-            var cmd = Database.Connection.CreateCommand();
+            using var connection = new SqliteConnection(Database.ConnectionString);
+            connection.Open();
+            var cmd = connection.CreateCommand();
             cmd.CommandText = "SELECT Id, TableName, Status FROM CafeTables";
 
             using var reader = cmd.ExecuteReader();
@@ -32,7 +35,9 @@ namespace CafeManagement.Repositories
         public List<CafeTable> Search(string keyword)
         {
             var list = new List<CafeTable>();
-            var cmd = Database.Connection.CreateCommand();
+            using var connection = new SqliteConnection(Database.ConnectionString);
+            connection.Open();
+            var cmd = connection.CreateCommand();
             cmd.CommandText = @"
                 SELECT Id, TableName, Status 
                 FROM CafeTables
@@ -55,7 +60,9 @@ namespace CafeManagement.Repositories
 
         public void Add(CafeTable table)
         {
-            var cmd = Database.Connection.CreateCommand();
+            using var connection = new SqliteConnection(Database.ConnectionString);
+            connection.Open();
+            var cmd = connection.CreateCommand();
             cmd.CommandText = @"
                 INSERT INTO CafeTables (TableName, Status)
                 VALUES (@tablename, @status)
@@ -67,7 +74,9 @@ namespace CafeManagement.Repositories
 
         public void Update(CafeTable table)
         {
-            var cmd = Database.Connection.CreateCommand();
+            using var connection = new SqliteConnection(Database.ConnectionString);
+            connection.Open();
+            var cmd = connection.CreateCommand();
             cmd.CommandText = @"
                 UPDATE CafeTables 
                 SET TableName    = @tablename,
@@ -82,7 +91,9 @@ namespace CafeManagement.Repositories
 
         public void Delete(CafeTable table)
         {
-            var cmd = Database.Connection.CreateCommand();
+            using var connection = new SqliteConnection(Database.ConnectionString);
+            connection.Open();
+            var cmd = connection.CreateCommand();
             cmd.CommandText = "DELETE FROM CafeTables WHERE Id = @id";
             cmd.Parameters.AddWithValue("@id", table.Id);
             cmd.ExecuteNonQuery();
