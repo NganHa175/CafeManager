@@ -60,12 +60,29 @@ namespace CafeManagement.Forms.Tables
             }
         }
 
+        private string GenerateDefaultTableName()
+        {
+            var existing = new HashSet<string>(
+                lsTables.Select(t => t.TableName),
+                StringComparer.OrdinalIgnoreCase
+            );
+            int num = lsTables.Count > 0 ? lsTables.Max(t => t.Id) + 1 : 1;
+            while (existing.Contains($"Table {num}"))
+                num++;
+            return $"Table {num}";
+        }
+
         public CafeTable GetTable()
         {
+            int id = int.TryParse(tbTbID.Text, out int parsedId) ? parsedId : 1;
+            string name = tbTbName.Text.Trim();
+            if (string.IsNullOrEmpty(name))
+                name = GenerateDefaultTableName();
+
             return new CafeTable
             {
-                Id = int.TryParse(tbTbID.Text, out int id) ? id : 0,
-                TableName = tbTbName.Text.Trim(),
+                Id = id,
+                TableName = name,
                 Status = cbbStatus.SelectedItem?.ToString() ?? "Empty",
             };
         }
@@ -94,8 +111,12 @@ namespace CafeManagement.Forms.Tables
         {
             try
             {
-                if (!ValidateInput()) return;
-                CafeTable table = GetTable();
+                string name = tbTbName.Text.Trim();
+                var table = new CafeTable
+                {
+                    TableName = string.IsNullOrEmpty(name) ? GenerateDefaultTableName() : name,
+                    Status = cbbStatus.SelectedItem?.ToString() ?? "Empty",
+                };
                 _tableRepo.Add(table);
                 ToastForm.Success("Table added successfully!");
                 LoadData();
@@ -122,9 +143,10 @@ namespace CafeManagement.Forms.Tables
                     ToastForm.Warning("Please select a table to update.");
                     return;
                 }
-                if (!ValidateInput()) return;
                 CafeTable table = GetTable();
                 table.Id = tableSelected.Id;
+                if (string.IsNullOrEmpty(tbTbName.Text.Trim()))
+                    table.TableName = $"Table {tableSelected.Id}";
                 _tableRepo.Update(table);
                 ToastForm.Success("Table updated successfully!");
                 LoadData();
@@ -188,16 +210,6 @@ namespace CafeManagement.Forms.Tables
                 tableSelected = null;
                 BindData(null);
             }
-        }
-
-        private bool ValidateInput()
-        {
-            if (string.IsNullOrEmpty(tbTbName.Text.Trim()))
-            {
-                ToastForm.Warning("Please enter table name.");
-                return false;
-            }
-            return true;
         }
     }
 }

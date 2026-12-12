@@ -63,7 +63,14 @@ namespace CafeManagement.Forms.Dashboard
                     break;
 
                 case "orders":
-                    pnlContent.Controls.Add(MakePlaceholder("Orders"));
+                    var orderForm = new CafeManagement.Forms.Orders.OrderForm
+                    {
+                        TopLevel = false,
+                        FormBorderStyle = FormBorderStyle.None,
+                        Dock = DockStyle.Fill,
+                    };
+                    pnlContent.Controls.Add(orderForm);
+                    orderForm.Show();
                     SetActiveButton(btnOrders);
                     break;
 

@@ -216,7 +216,7 @@ namespace CafeManagement.Forms.Tables
 
             lbTbName = new Label
             {
-                Text = "Table Name",
+                Text = "Table Name (optional)",
                 Font = Theme.MakeFont(9),
                 ForeColor = Theme.TextMuted,
                 Location = new Point(24, 126),
@@ -228,6 +228,7 @@ namespace CafeManagement.Forms.Tables
                 Location = new Point(24, 148),
                 Width = 260,
                 BorderStyle = BorderStyle.FixedSingle,
+                PlaceholderText = "Auto (e.g. Table 1)",
             };
 
             lbStatus = new Label
