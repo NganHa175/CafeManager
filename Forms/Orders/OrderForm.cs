@@ -249,6 +249,7 @@ namespace CafeManagement.Forms.Orders
             btnQtyMinus.Enabled = hasOrder;
             btnQtyPlus.Enabled = hasOrder;
             btnRemoveItem.Enabled = hasOrder;
+            btnTransferTable.Enabled = hasOrder && _tables.Count > 1;
             btnCancelOrder.Enabled = hasOrder;
             btnCheckout.Enabled = hasOrder;
         }
@@ -306,6 +307,37 @@ namespace CafeManagement.Forms.Orders
             catch (Exception ex)
             {
                 ToastForm.Error("Lỗi xóa món: " + ex.Message);
+            }
+        }
+
+        private void btnTransferTable_Click(object? sender, EventArgs e)
+        {
+            if (_selectedTable == null || _currentOrder == null || _currentItems.Count == 0) return;
+
+            var otherTables = _tables.Where(t => t.Id != _selectedTable.Id).ToList();
+            if (otherTables.Count == 0)
+            {
+                ToastForm.Warning("Không có bàn khác để chuyển hoặc gộp.");
+                return;
+            }
+
+            using var dlg = new TransferTableDialog(_selectedTable, otherTables);
+            if (dlg.ShowDialog(this) != DialogResult.OK || dlg.SelectedTargetTable == null) return;
+
+            var targetTable = dlg.SelectedTargetTable;
+            string sourceName = _selectedTable.TableName;
+
+            try
+            {
+                bool isMerged = _orderRepo.TransferOrMergeOrder(_currentOrder.Id, _selectedTable.Id, targetTable.Id);
+                ToastForm.Success(isMerged
+                    ? $"Đã gộp đơn {sourceName} vào {targetTable.TableName}!"
+                    : $"Đã chuyển đơn {sourceName} sang {targetTable.TableName}!");
+                LoadTables(targetTable.Id);
+            }
+            catch (Exception ex)
+            {
+                ToastForm.Error("Lỗi chuyển/gộp bàn: " + ex.Message);
             }
         }
 
