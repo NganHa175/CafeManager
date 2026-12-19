@@ -18,11 +18,11 @@ namespace CafeManagement.Repositories
                     cmd.CommandText = @"
                         SELECT 
                             o.Id AS [Mã Đơn], 
-                            t.TableName AS [Tên Bàn], 
+                            COALESCE(t.TableName, 'Bàn #' || o.TableId) AS [Tên Bàn], 
                             o.TotalAmount AS [Tổng Tiền], 
                             o.CreatedAt AS [Ngày Thanh Toán]
                         FROM Orders o
-                        JOIN CafeTables t ON o.TableId = t.Id
+                        LEFT JOIN CafeTables t ON o.TableId = t.Id
                         WHERE o.Status = 'Paid'
                         AND date(o.CreatedAt) BETWEEN date($from) AND date($to)
                         ORDER BY o.CreatedAt DESC";

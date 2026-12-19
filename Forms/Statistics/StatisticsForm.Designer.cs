@@ -13,6 +13,9 @@ namespace CafeManagement.Forms.Statistics
         private DateTimePicker dtpTo = null!;
         private Button btnFilter = null!;
         private Button btnRefresh = null!;
+        private Button btnToday = null!;
+        private Button btnLast7Days = null!;
+        private Button btnThisMonth = null!;
         private DataGridView dgvStatistics = null!;
         private Label lblOrderCount = null!;
         private Label lblTotalRevenue = null!;
@@ -98,15 +101,40 @@ namespace CafeManagement.Forms.Statistics
             {
                 Text = "Refresh",
                 Size = new Size(100, 34),
-                Margin = new Padding(0),
+                Margin = new Padding(0, 0, 16, 0),
             };
             Theme.Outline(btnRefresh, Theme.TextMuted);
+
+            btnToday = new Button
+            {
+                Text = "Hôm nay",
+                Size = new Size(88, 34),
+                Margin = new Padding(0, 0, 8, 0),
+            };
+            Theme.Outline(btnToday, Theme.CaramelDark);
+
+            btnLast7Days = new Button
+            {
+                Text = "7 ngày",
+                Size = new Size(80, 34),
+                Margin = new Padding(0, 0, 8, 0),
+            };
+            Theme.Outline(btnLast7Days, Theme.CaramelDark);
+
+            btnThisMonth = new Button
+            {
+                Text = "Tháng này",
+                Size = new Size(96, 34),
+                Margin = new Padding(0),
+            };
+            Theme.Outline(btnThisMonth, Theme.CaramelDark);
 
             pnlTop.Controls.AddRange(new Control[]
             {
                 lblFrom, dtpFrom,
                 lblTo, dtpTo,
                 btnFilter, btnRefresh,
+                btnToday, btnLast7Days, btnThisMonth,
             });
 
             dgvStatistics = new DataGridView

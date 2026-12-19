@@ -16,6 +16,9 @@ namespace CafeManagement.Forms.Statistics
             this.Load += StatisticsForm_Load;
             btnFilter.Click += btnFilter_Click;
             btnRefresh.Click += btnRefresh_Click;
+            btnToday.Click += btnToday_Click;
+            btnLast7Days.Click += btnLast7Days_Click;
+            btnThisMonth.Click += btnThisMonth_Click;
         }
 
         private void StatisticsForm_Load(object? sender, EventArgs e)
@@ -77,6 +80,30 @@ namespace CafeManagement.Forms.Statistics
         private void btnRefresh_Click(object? sender, EventArgs e)
         {
             ResetFilter();
+        }
+
+        private void btnToday_Click(object? sender, EventArgs e)
+        {
+            DateTime today = DateTime.Today;
+            dtpFrom.Value = today;
+            dtpTo.Value = today;
+            LoadStatistics();
+        }
+
+        private void btnLast7Days_Click(object? sender, EventArgs e)
+        {
+            DateTime today = DateTime.Today;
+            dtpFrom.Value = today.AddDays(-6);
+            dtpTo.Value = today;
+            LoadStatistics();
+        }
+
+        private void btnThisMonth_Click(object? sender, EventArgs e)
+        {
+            DateTime today = DateTime.Today;
+            dtpFrom.Value = new DateTime(today.Year, today.Month, 1);
+            dtpTo.Value = today;
+            LoadStatistics();
         }
     }
 }
