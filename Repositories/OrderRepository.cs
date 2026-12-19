@@ -240,6 +240,111 @@ namespace CafeManagement.Repositories
             tx.Commit();
         }
 
+        public bool TransferOrMergeOrder(int sourceOrderId, int sourceTableId, int targetTableId)
+        {
+            if (sourceTableId == targetTableId) return false;
+
+            using var connection = new SqliteConnection(Database.ConnectionString);
+            connection.Open();
+            using var tx = connection.BeginTransaction();
+
+            int targetOrderId = FindOpenOrderId(connection, tx, targetTableId);
+            bool isMerged = targetOrderId > 0 && targetOrderId != sourceOrderId;
+
+            if (!isMerged)
+            {
+                using var moveCmd = connection.CreateCommand();
+                moveCmd.Transaction = tx;
+                moveCmd.CommandText = "UPDATE Orders SET TableId = @targetId WHERE Id = @orderId";
+                moveCmd.Parameters.AddWithValue("@targetId", targetTableId);
+                moveCmd.Parameters.AddWithValue("@orderId", sourceOrderId);
+                moveCmd.ExecuteNonQuery();
+
+                SetTableStatus(connection, tx, sourceTableId, "Empty");
+                SetTableStatus(connection, tx, targetTableId, "Occupied");
+            }
+            else
+            {
+                var sourceItems = new List<(int Id, int MenuItemId, int Quantity)>();
+                using (var readCmd = connection.CreateCommand())
+                {
+                    readCmd.Transaction = tx;
+                    readCmd.CommandText = "SELECT Id, MenuItemId, Quantity FROM OrderItems WHERE OrderId = @orderId";
+                    readCmd.Parameters.AddWithValue("@orderId", sourceOrderId);
+                    using var reader = readCmd.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        sourceItems.Add((reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2)));
+                    }
+                }
+
+                foreach (var src in sourceItems)
+                {
+                    int targetItemId = 0;
+                    int targetQty = 0;
+
+                    using (var findCmd = connection.CreateCommand())
+                    {
+                        findCmd.Transaction = tx;
+                        findCmd.CommandText = @"
+                            SELECT Id, Quantity
+                            FROM OrderItems
+                            WHERE OrderId = @targetOrderId AND MenuItemId = @menuItemId
+                            LIMIT 1
+                        ";
+                        findCmd.Parameters.AddWithValue("@targetOrderId", targetOrderId);
+                        findCmd.Parameters.AddWithValue("@menuItemId", src.MenuItemId);
+                        using var reader = findCmd.ExecuteReader();
+                        if (reader.Read())
+                        {
+                            targetItemId = reader.GetInt32(0);
+                            targetQty = reader.GetInt32(1);
+                        }
+                    }
+
+                    if (targetItemId > 0)
+                    {
+                        using var mergeQtyCmd = connection.CreateCommand();
+                        mergeQtyCmd.Transaction = tx;
+                        mergeQtyCmd.CommandText = "UPDATE OrderItems SET Quantity = @qty WHERE Id = @id";
+                        mergeQtyCmd.Parameters.AddWithValue("@qty", targetQty + src.Quantity);
+                        mergeQtyCmd.Parameters.AddWithValue("@id", targetItemId);
+                        mergeQtyCmd.ExecuteNonQuery();
+
+                        using var delSrcItemCmd = connection.CreateCommand();
+                        delSrcItemCmd.Transaction = tx;
+                        delSrcItemCmd.CommandText = "DELETE FROM OrderItems WHERE Id = @id";
+                        delSrcItemCmd.Parameters.AddWithValue("@id", src.Id);
+                        delSrcItemCmd.ExecuteNonQuery();
+                    }
+                    else
+                    {
+                        using var reassignCmd = connection.CreateCommand();
+                        reassignCmd.Transaction = tx;
+                        reassignCmd.CommandText = "UPDATE OrderItems SET OrderId = @targetOrderId WHERE Id = @id";
+                        reassignCmd.Parameters.AddWithValue("@targetOrderId", targetOrderId);
+                        reassignCmd.Parameters.AddWithValue("@id", src.Id);
+                        reassignCmd.ExecuteNonQuery();
+                    }
+                }
+
+                using (var delSourceOrderCmd = connection.CreateCommand())
+                {
+                    delSourceOrderCmd.Transaction = tx;
+                    delSourceOrderCmd.CommandText = "DELETE FROM Orders WHERE Id = @orderId";
+                    delSourceOrderCmd.Parameters.AddWithValue("@orderId", sourceOrderId);
+                    delSourceOrderCmd.ExecuteNonQuery();
+                }
+
+                RecalculateOrderTotal(connection, tx, targetOrderId);
+                SetTableStatus(connection, tx, sourceTableId, "Empty");
+                SetTableStatus(connection, tx, targetTableId, "Occupied");
+            }
+
+            tx.Commit();
+            return isMerged;
+        }
+
         private static int FindOpenOrderId(SqliteConnection connection, SqliteTransaction tx, int tableId)
         {
             using var cmd = connection.CreateCommand();

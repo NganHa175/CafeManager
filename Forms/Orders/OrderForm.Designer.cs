@@ -22,6 +22,7 @@ namespace CafeManagement.Forms.Orders
         private Button btnQtyMinus = null!;
         private Button btnQtyPlus = null!;
         private Button btnRemoveItem = null!;
+        private Button btnTransferTable = null!;
         private Label lblTotalAmount = null!;
         private Button btnCancelOrder = null!;
         private Button btnCheckout = null!;
@@ -204,21 +205,25 @@ namespace CafeManagement.Forms.Orders
                 BackColor = Theme.Border,
             };
 
-            var pnlItemActions = new FlowLayoutPanel
+            var pnlItemActions = new TableLayoutPanel
             {
                 Dock = DockStyle.Bottom,
                 Height = 52,
                 BackColor = Color.White,
-                FlowDirection = FlowDirection.LeftToRight,
-                WrapContents = false,
+                ColumnCount = 4,
+                RowCount = 1,
                 Padding = new Padding(12, 8, 12, 8),
             };
+            pnlItemActions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 42));
+            pnlItemActions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 42));
+            pnlItemActions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46));
+            pnlItemActions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 54));
 
             btnQtyMinus = new Button
             {
                 Text = "−",
-                Size = new Size(42, 36),
-                Margin = new Padding(0, 0, 8, 0),
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 0, 4, 0),
                 TextAlign = ContentAlignment.MiddleCenter,
                 Padding = Padding.Empty,
             };
@@ -228,8 +233,8 @@ namespace CafeManagement.Forms.Orders
             btnQtyPlus = new Button
             {
                 Text = "+",
-                Size = new Size(42, 36),
-                Margin = new Padding(0, 0, 12, 0),
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 0, 6, 0),
                 TextAlign = ContentAlignment.MiddleCenter,
                 Padding = Padding.Empty,
             };
@@ -239,16 +244,31 @@ namespace CafeManagement.Forms.Orders
             btnRemoveItem = new Button
             {
                 Text = "Xóa món",
-                Size = new Size(116, 36),
-                Margin = new Padding(0),
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 0, 6, 0),
                 TextAlign = ContentAlignment.MiddleCenter,
                 Padding = Padding.Empty,
             };
             Theme.Outline(btnRemoveItem, Theme.Danger);
-            btnRemoveItem.Font = Theme.MakeFont(9.5f, FontStyle.Bold);
+            btnRemoveItem.Font = Theme.MakeFont(9, FontStyle.Bold);
             btnRemoveItem.Click += btnRemoveItem_Click;
 
-            pnlItemActions.Controls.AddRange(new Control[] { btnQtyMinus, btnQtyPlus, btnRemoveItem });
+            btnTransferTable = new Button
+            {
+                Text = "Chuyển bàn",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0),
+                TextAlign = ContentAlignment.MiddleCenter,
+                Padding = Padding.Empty,
+            };
+            Theme.Outline(btnTransferTable, Theme.Caramel);
+            btnTransferTable.Font = Theme.MakeFont(9, FontStyle.Bold);
+            btnTransferTable.Click += btnTransferTable_Click;
+
+            pnlItemActions.Controls.Add(btnQtyMinus, 0, 0);
+            pnlItemActions.Controls.Add(btnQtyPlus, 1, 0);
+            pnlItemActions.Controls.Add(btnRemoveItem, 2, 0);
+            pnlItemActions.Controls.Add(btnTransferTable, 3, 0);
 
             var pnlBillFooterDivider = new Panel
             {
