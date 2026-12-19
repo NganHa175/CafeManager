@@ -16,6 +16,7 @@ namespace CafeManagement.Forms.Statistics
         private Button btnToday = null!;
         private Button btnLast7Days = null!;
         private Button btnThisMonth = null!;
+        private Button btnExportCsv = null!;
         private Label lblKpiRevenue = null!;
         private Label lblKpiOrders = null!;
         private Label lblKpiAverage = null!;
@@ -172,9 +173,17 @@ namespace CafeManagement.Forms.Statistics
             {
                 Text = "Tháng này",
                 Size = new Size(96, 34),
-                Margin = new Padding(0),
+                Margin = new Padding(0, 0, 16, 0),
             };
             Theme.Outline(btnThisMonth, Theme.CaramelDark);
+
+            btnExportCsv = new Button
+            {
+                Text = "Xuất CSV",
+                Size = new Size(100, 34),
+                Margin = new Padding(0),
+            };
+            Theme.Outline(btnExportCsv, Theme.CaramelDark);
 
             pnlTop.Controls.AddRange(new Control[]
             {
@@ -182,6 +191,7 @@ namespace CafeManagement.Forms.Statistics
                 lblTo, dtpTo,
                 btnFilter, btnRefresh,
                 btnToday, btnLast7Days, btnThisMonth,
+                btnExportCsv,
             });
 
             // 3 thẻ KPI Cards

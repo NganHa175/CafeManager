@@ -1,6 +1,9 @@
 using System;
 using System.Data;
 using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
 using System.Windows.Forms;
 using CafeManagement.Helpers;
 using CafeManagement.Repositories;
@@ -21,6 +24,7 @@ namespace CafeManagement.Forms.Statistics
             btnToday.Click += btnToday_Click;
             btnLast7Days.Click += btnLast7Days_Click;
             btnThisMonth.Click += btnThisMonth_Click;
+            btnExportCsv.Click += btnExportCsv_Click;
             dgvStatistics.CellDoubleClick += dgvStatistics_CellDoubleClick;
             pnlChart.Paint += pnlChart_Paint;
             pnlChart.Resize += (s, e) => pnlChart.Invalidate();
@@ -215,6 +219,61 @@ namespace CafeManagement.Forms.Statistics
             catch (Exception ex)
             {
                 ToastForm.Error("Lỗi tải chi tiết hóa đơn: " + ex.Message);
+            }
+        }
+
+        private static string EscapeCsv(object? value)
+        {
+            string s = value?.ToString() ?? "";
+            if (s.Contains(',') || s.Contains('"') || s.Contains('\n'))
+                return $"\"{s.Replace("\"", "\"\"")}\"";
+            return s;
+        }
+
+        private void btnExportCsv_Click(object? sender, EventArgs e)
+        {
+            if (dgvStatistics.Rows.Count == 0)
+            {
+                ToastForm.Warning("Không có dữ liệu để xuất CSV!");
+                return;
+            }
+
+            using var sfd = new SaveFileDialog
+            {
+                Filter = "CSV files (*.csv)|*.csv",
+                FileName = $"DoanhThu_{DateTime.Now:yyyyMMdd}.csv",
+            };
+
+            if (sfd.ShowDialog() != DialogResult.OK) return;
+
+            try
+            {
+                using (var sw = new StreamWriter(sfd.FileName, false, new UTF8Encoding(true)))
+                {
+                    var headers = dgvStatistics.Columns.Cast<DataGridViewColumn>()
+                        .Where(c => c.Visible)
+                        .Select(c => EscapeCsv(c.HeaderText));
+                    sw.WriteLine(string.Join(",", headers));
+
+                    foreach (DataGridViewRow row in dgvStatistics.Rows)
+                    {
+                        if (row.IsNewRow) continue;
+                        var cells = dgvStatistics.Columns.Cast<DataGridViewColumn>()
+                            .Where(c => c.Visible)
+                            .Select(c => EscapeCsv(row.Cells[c.Index].Value));
+                        sw.WriteLine(string.Join(",", cells));
+                    }
+
+                    sw.WriteLine();
+                    sw.WriteLine($"Tổng số đơn,{dgvStatistics.Rows.Cast<DataGridViewRow>().Count(r => !r.IsNewRow)}");
+                    sw.WriteLine($"Tổng doanh thu,{EscapeCsv(lblKpiRevenue.Text)}");
+                }
+
+                ToastForm.Success("Xuất báo cáo CSV thành công!");
+            }
+            catch (Exception ex)
+            {
+                ToastForm.Error("Lỗi xuất file CSV: " + ex.Message);
             }
         }
 
