@@ -20,6 +20,7 @@ namespace CafeManagement.Forms.Statistics
         private Label lblKpiOrders = null!;
         private Label lblKpiAverage = null!;
         private DataGridView dgvStatistics = null!;
+        private DataGridView dgvTopItems = null!;
         private Label lblOrderCount = null!;
         private Label lblTotalRevenue = null!;
 
@@ -289,7 +290,93 @@ namespace CafeManagement.Forms.Statistics
             pnlCard.Controls.Add(dgvStatistics);
             pnlCard.Controls.Add(pnlBottom);
 
-            this.Controls.Add(pnlCard);
+            // Panel bên phải hiển thị Top món bán chạy
+            var pnlTopItemsWrapper = new Panel
+            {
+                Dock = DockStyle.Right,
+                Width = 332,
+                BackColor = Theme.Cream,
+                Padding = new Padding(12, 0, 0, 0),
+            };
+
+            var pnlTopItemsCard = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Theme.Border,
+                Padding = new Padding(1),
+            };
+
+            var pnlTopItemsBody = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.White,
+            };
+
+            var lblTopItemsTitle = new Label
+            {
+                Text = "Top món bán chạy",
+                Font = Theme.MakeFont(11f, FontStyle.Bold),
+                ForeColor = Theme.TextDark,
+                Dock = DockStyle.Top,
+                Height = 42,
+                Padding = new Padding(12, 0, 0, 0),
+                TextAlign = ContentAlignment.MiddleLeft,
+                BackColor = Color.White,
+            };
+
+            var pnlTopItemsDivider = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 1,
+                BackColor = Theme.Border,
+            };
+
+            dgvTopItems = new DataGridView
+            {
+                Dock = DockStyle.Fill,
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                MultiSelect = false,
+                BackgroundColor = Color.White,
+                BorderStyle = BorderStyle.None,
+                RowHeadersVisible = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                Font = Theme.MakeFont(9.5f),
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                EnableHeadersVisualStyles = false,
+                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
+                GridColor = Theme.Border,
+                ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None,
+                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
+                ColumnHeadersHeight = 36,
+            };
+            dgvTopItems.RowTemplate.Height = 36;
+            dgvTopItems.ColumnHeadersDefaultCellStyle.BackColor = Theme.HeaderBack;
+            dgvTopItems.ColumnHeadersDefaultCellStyle.ForeColor = Theme.TextMuted;
+            dgvTopItems.ColumnHeadersDefaultCellStyle.Font = Theme.MakeFont(9f, FontStyle.Bold);
+            dgvTopItems.ColumnHeadersDefaultCellStyle.Padding = new Padding(8, 0, 8, 0);
+            dgvTopItems.DefaultCellStyle.ForeColor = Theme.TextDark;
+            dgvTopItems.DefaultCellStyle.SelectionBackColor = Theme.SelectedRow;
+            dgvTopItems.DefaultCellStyle.SelectionForeColor = Theme.TextDark;
+            dgvTopItems.DefaultCellStyle.Padding = new Padding(8, 0, 8, 0);
+
+            pnlTopItemsBody.Controls.Add(dgvTopItems);
+            pnlTopItemsBody.Controls.Add(pnlTopItemsDivider);
+            pnlTopItemsBody.Controls.Add(lblTopItemsTitle);
+            pnlTopItemsCard.Controls.Add(pnlTopItemsBody);
+            pnlTopItemsWrapper.Controls.Add(pnlTopItemsCard);
+
+            var pnlContent = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Theme.Cream,
+            };
+            pnlContent.Controls.Add(pnlCard);
+            pnlContent.Controls.Add(pnlTopItemsWrapper);
+
+            this.Controls.Add(pnlContent);
             this.Controls.Add(tlpKpi);
             this.Controls.Add(pnlTop);
             this.Controls.Add(lblTitle);

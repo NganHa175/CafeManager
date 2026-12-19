@@ -64,5 +64,38 @@ namespace CafeManagement.Repositories
             }
             return dt;
         }
+
+        public DataTable GetTopSellingItems(DateTime fromDate, DateTime toDate, int limit = 5)
+        {
+            DataTable dt = new DataTable();
+            using (var connection = new SqliteConnection(Database.ConnectionString))
+            {
+                connection.Open();
+                using (var cmd = connection.CreateCommand())
+                {
+                    cmd.CommandText = @"
+                        SELECT oi.MenuItemName AS [Tên Món],
+                               SUM(oi.Quantity) AS [Đã Bán],
+                               SUM(oi.Price * oi.Quantity) AS [Doanh Thu]
+                        FROM OrderItems oi
+                        JOIN Orders o ON oi.OrderId = o.Id
+                        WHERE o.Status = 'Paid'
+                          AND date(o.CreatedAt) BETWEEN date($from) AND date($to)
+                        GROUP BY oi.MenuItemName
+                        ORDER BY SUM(oi.Quantity) DESC
+                        LIMIT $limit";
+
+                    cmd.Parameters.AddWithValue("$from", fromDate.ToString("yyyy-MM-dd"));
+                    cmd.Parameters.AddWithValue("$to", toDate.ToString("yyyy-MM-dd"));
+                    cmd.Parameters.AddWithValue("$limit", limit);
+
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        dt.Load(reader);
+                    }
+                }
+            }
+            return dt;
+        }
     }
 }

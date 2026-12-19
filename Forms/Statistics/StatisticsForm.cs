@@ -51,6 +51,24 @@ namespace CafeManagement.Forms.Statistics
 
                 dgvStatistics.ClearSelection();
 
+                // Top món bán chạy
+                DataTable dtTop = _repo.GetTopSellingItems(dtpFrom.Value, dtpTo.Value, 5);
+                dgvTopItems.DataSource = dtTop;
+                if (dgvTopItems.Columns["Doanh Thu"] != null)
+                {
+                    var col = dgvTopItems.Columns["Doanh Thu"];
+                    col.DefaultCellStyle.Format = "N0";
+                    col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                    col.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+                }
+                if (dgvTopItems.Columns["Đã Bán"] != null)
+                {
+                    var col = dgvTopItems.Columns["Đã Bán"];
+                    col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                    col.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                }
+                dgvTopItems.ClearSelection();
+
                 long totalRevenue = 0;
                 foreach (DataRow row in dt.Rows)
                 {
