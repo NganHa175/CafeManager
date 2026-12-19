@@ -38,5 +38,31 @@ namespace CafeManagement.Repositories
             }
             return dt;
         }
+
+        public DataTable GetOrderDetails(int orderId)
+        {
+            DataTable dt = new DataTable();
+            using (var connection = new SqliteConnection(Database.ConnectionString))
+            {
+                connection.Open();
+                using (var cmd = connection.CreateCommand())
+                {
+                    cmd.CommandText = @"
+                        SELECT MenuItemName AS [Tên Món], Quantity AS [SL],
+                               Price AS [Đơn Giá], (Price * Quantity) AS [Thành Tiền]
+                        FROM OrderItems
+                        WHERE OrderId = $orderId
+                        ORDER BY Id ASC";
+
+                    cmd.Parameters.AddWithValue("$orderId", orderId);
+
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        dt.Load(reader);
+                    }
+                }
+            }
+            return dt;
+        }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Data;
+using System.Drawing;
 using System.Windows.Forms;
 using CafeManagement.Helpers;
 using CafeManagement.Repositories;
@@ -19,6 +20,7 @@ namespace CafeManagement.Forms.Statistics
             btnToday.Click += btnToday_Click;
             btnLast7Days.Click += btnLast7Days_Click;
             btnThisMonth.Click += btnThisMonth_Click;
+            dgvStatistics.CellDoubleClick += dgvStatistics_CellDoubleClick;
         }
 
         private void StatisticsForm_Load(object? sender, EventArgs e)
@@ -68,6 +70,65 @@ namespace CafeManagement.Forms.Statistics
             catch (Exception ex)
             {
                 ToastForm.Error("Lỗi tải dữ liệu thống kê: " + ex.Message);
+            }
+        }
+
+        private void dgvStatistics_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0) return;
+
+            var cellValue = dgvStatistics.Rows[e.RowIndex].Cells["Mã Đơn"]?.Value;
+            if (cellValue == null || cellValue == DBNull.Value) return;
+
+            int orderId = Convert.ToInt32(cellValue);
+
+            try
+            {
+                DataTable dtDetails = _repo.GetOrderDetails(orderId);
+
+                using var popup = new Form
+                {
+                    Text = $"Chi tiết hóa đơn #{orderId}",
+                    Size = new Size(560, 360),
+                    StartPosition = FormStartPosition.CenterParent,
+                    FormBorderStyle = FormBorderStyle.FixedDialog,
+                    MaximizeBox = false,
+                    MinimizeBox = false,
+                    BackColor = Theme.Cream,
+                    Padding = new Padding(12),
+                };
+
+                var dgvDetails = new DataGridView
+                {
+                    Dock = DockStyle.Fill,
+                    DataSource = dtDetails,
+                    ReadOnly = true,
+                    AllowUserToAddRows = false,
+                    AllowUserToDeleteRows = false,
+                    AllowUserToResizeRows = false,
+                    AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                    BackgroundColor = Color.White,
+                    BorderStyle = BorderStyle.FixedSingle,
+                    RowHeadersVisible = false,
+                    SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                    Font = Theme.MakeFont(9.5f),
+                };
+
+                popup.Controls.Add(dgvDetails);
+                popup.Shown += (s, args) =>
+                {
+                    if (dgvDetails.Columns["Đơn Giá"] != null)
+                        dgvDetails.Columns["Đơn Giá"].DefaultCellStyle.Format = "N0";
+                    if (dgvDetails.Columns["Thành Tiền"] != null)
+                        dgvDetails.Columns["Thành Tiền"].DefaultCellStyle.Format = "N0";
+                    dgvDetails.ClearSelection();
+                };
+
+                popup.ShowDialog(this);
+            }
+            catch (Exception ex)
+            {
+                ToastForm.Error("Lỗi tải chi tiết hóa đơn: " + ex.Message);
             }
         }
 
