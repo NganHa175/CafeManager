@@ -16,6 +16,9 @@ namespace CafeManagement.Forms.Statistics
         private Button btnToday = null!;
         private Button btnLast7Days = null!;
         private Button btnThisMonth = null!;
+        private Label lblKpiRevenue = null!;
+        private Label lblKpiOrders = null!;
+        private Label lblKpiAverage = null!;
         private DataGridView dgvStatistics = null!;
         private Label lblOrderCount = null!;
         private Label lblTotalRevenue = null!;
@@ -25,6 +28,48 @@ namespace CafeManagement.Forms.Statistics
             if (disposing && (components != null))
                 components.Dispose();
             base.Dispose(disposing);
+        }
+
+        private Panel CreateKpiCard(string title, out Label lblValue, Color valueColor)
+        {
+            var cardBorder = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Theme.Border,
+                Padding = new Padding(1),
+                Margin = new Padding(0, 0, 12, 12),
+            };
+
+            var cardBody = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.White,
+                Padding = new Padding(14, 10, 14, 10),
+            };
+
+            var lblCardTitle = new Label
+            {
+                Text = title,
+                Font = Theme.MakeFont(9f),
+                ForeColor = Theme.TextMuted,
+                Dock = DockStyle.Top,
+                Height = 20,
+                TextAlign = ContentAlignment.MiddleLeft,
+            };
+
+            lblValue = new Label
+            {
+                Text = "0",
+                Font = Theme.MakeFont(15f, FontStyle.Bold),
+                ForeColor = valueColor,
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft,
+            };
+
+            cardBody.Controls.Add(lblValue);
+            cardBody.Controls.Add(lblCardTitle);
+            cardBorder.Controls.Add(cardBody);
+            return cardBorder;
         }
 
         private void InitializeComponent()
@@ -137,6 +182,29 @@ namespace CafeManagement.Forms.Statistics
                 btnToday, btnLast7Days, btnThisMonth,
             });
 
+            // 3 thẻ KPI Cards
+            var tlpKpi = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 82,
+                ColumnCount = 3,
+                RowCount = 1,
+                BackColor = Theme.Cream,
+                Margin = new Padding(0),
+            };
+            tlpKpi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
+            tlpKpi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
+            tlpKpi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.34f));
+
+            var cardRevenue = CreateKpiCard("Tổng doanh thu", out lblKpiRevenue, Theme.CaramelDark);
+            var cardOrders = CreateKpiCard("Số đơn đã thanh toán", out lblKpiOrders, Theme.TextDark);
+            var cardAverage = CreateKpiCard("Trung bình / đơn", out lblKpiAverage, Theme.TextDark);
+            cardAverage.Margin = new Padding(0, 0, 0, 12);
+
+            tlpKpi.Controls.Add(cardRevenue, 0, 0);
+            tlpKpi.Controls.Add(cardOrders, 1, 0);
+            tlpKpi.Controls.Add(cardAverage, 2, 0);
+
             dgvStatistics = new DataGridView
             {
                 Dock = DockStyle.Fill,
@@ -222,6 +290,7 @@ namespace CafeManagement.Forms.Statistics
             pnlCard.Controls.Add(pnlBottom);
 
             this.Controls.Add(pnlCard);
+            this.Controls.Add(tlpKpi);
             this.Controls.Add(pnlTop);
             this.Controls.Add(lblTitle);
         }

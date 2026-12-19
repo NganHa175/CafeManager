@@ -55,7 +55,14 @@ namespace CafeManagement.Forms.Statistics
                     totalRevenue += Convert.ToInt64(row["Tổng Tiền"]);
                 }
 
-                lblOrderCount.Text = $"{dt.Rows.Count} đơn hàng";
+                int orderCount = dt.Rows.Count;
+                long avgRevenue = orderCount > 0 ? totalRevenue / orderCount : 0;
+
+                lblKpiRevenue.Text = $"{totalRevenue:N0} ₫";
+                lblKpiOrders.Text = $"{orderCount} đơn";
+                lblKpiAverage.Text = $"{avgRevenue:N0} ₫";
+
+                lblOrderCount.Text = $"{orderCount} đơn hàng";
                 lblTotalRevenue.Text = $"Tổng doanh thu: {totalRevenue:N0} VNĐ";
             }
             catch (Exception ex)
