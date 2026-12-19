@@ -21,6 +21,7 @@ namespace CafeManagement.Forms.Statistics
         private Label lblKpiAverage = null!;
         private DataGridView dgvStatistics = null!;
         private DataGridView dgvTopItems = null!;
+        private Panel pnlChart = null!;
         private Label lblOrderCount = null!;
         private Label lblTotalRevenue = null!;
 
@@ -368,6 +369,31 @@ namespace CafeManagement.Forms.Statistics
             pnlTopItemsCard.Controls.Add(pnlTopItemsBody);
             pnlTopItemsWrapper.Controls.Add(pnlTopItemsCard);
 
+            // Panel biểu đồ cột doanh thu theo ngày (GDI+)
+            var pnlChartWrapper = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 192,
+                BackColor = Theme.Cream,
+                Padding = new Padding(0, 12, 0, 0),
+            };
+
+            var pnlChartCard = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Theme.Border,
+                Padding = new Padding(1),
+            };
+
+            pnlChart = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.White,
+            };
+
+            pnlChartCard.Controls.Add(pnlChart);
+            pnlChartWrapper.Controls.Add(pnlChartCard);
+
             var pnlContent = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -377,6 +403,7 @@ namespace CafeManagement.Forms.Statistics
             pnlContent.Controls.Add(pnlTopItemsWrapper);
 
             this.Controls.Add(pnlContent);
+            this.Controls.Add(pnlChartWrapper);
             this.Controls.Add(tlpKpi);
             this.Controls.Add(pnlTop);
             this.Controls.Add(lblTitle);

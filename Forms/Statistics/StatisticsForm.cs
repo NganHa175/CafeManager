@@ -10,6 +10,7 @@ namespace CafeManagement.Forms.Statistics
     public partial class StatisticsForm : Form
     {
         private readonly StatisticsRepository _repo = new StatisticsRepository();
+        private DataTable _dailyRevenue = new DataTable();
 
         public StatisticsForm()
         {
@@ -21,6 +22,8 @@ namespace CafeManagement.Forms.Statistics
             btnLast7Days.Click += btnLast7Days_Click;
             btnThisMonth.Click += btnThisMonth_Click;
             dgvStatistics.CellDoubleClick += dgvStatistics_CellDoubleClick;
+            pnlChart.Paint += pnlChart_Paint;
+            pnlChart.Resize += (s, e) => pnlChart.Invalidate();
         }
 
         private void StatisticsForm_Load(object? sender, EventArgs e)
@@ -69,6 +72,10 @@ namespace CafeManagement.Forms.Statistics
                 }
                 dgvTopItems.ClearSelection();
 
+                // Dữ liệu biểu đồ doanh thu theo ngày
+                _dailyRevenue = _repo.GetDailyRevenue(dtpFrom.Value, dtpTo.Value);
+                pnlChart.Invalidate();
+
                 long totalRevenue = 0;
                 foreach (DataRow row in dt.Rows)
                 {
@@ -88,6 +95,67 @@ namespace CafeManagement.Forms.Statistics
             catch (Exception ex)
             {
                 ToastForm.Error("Lỗi tải dữ liệu thống kê: " + ex.Message);
+            }
+        }
+
+        private void pnlChart_Paint(object? sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.Clear(Color.White);
+
+            using var titleFont = Theme.MakeFont(10.5f, FontStyle.Bold);
+            using var textBrush = new SolidBrush(Theme.TextDark);
+            g.DrawString("Biểu đồ doanh thu theo ngày", titleFont, textBrush, 14, 10);
+
+            if (_dailyRevenue == null || _dailyRevenue.Rows.Count == 0)
+            {
+                using var emptyFont = Theme.MakeFont(9.5f);
+                using var mutedBrush = new SolidBrush(Theme.TextMuted);
+                g.DrawString("Không có dữ liệu doanh thu trong khoảng ngày đã chọn.",
+                    emptyFont, mutedBrush, 14, 42);
+                return;
+            }
+
+            int count = _dailyRevenue.Rows.Count;
+            decimal maxVal = 0;
+            foreach (DataRow row in _dailyRevenue.Rows)
+            {
+                decimal val = Convert.ToDecimal(row["DoanhThu"]);
+                if (val > maxVal) maxVal = val;
+            }
+            if (maxVal <= 0) maxVal = 1;
+
+            int padLeft = 24, padRight = 24, padTop = 48, padBottom = 30;
+            int chartW = pnlChart.ClientSize.Width - padLeft - padRight;
+            int chartH = pnlChart.ClientSize.Height - padTop - padBottom;
+            if (chartW <= 0 || chartH <= 0) return;
+
+            float slotW = (float)chartW / count;
+            float barW = Math.Min(42f, slotW * 0.6f);
+
+            using var barBrush = new SolidBrush(Theme.Caramel);
+            using var labelFont = Theme.MakeFont(8f);
+            using var valFont = Theme.MakeFont(7.5f, FontStyle.Bold);
+            using var mutedBrush2 = new SolidBrush(Theme.TextMuted);
+            using var axisPen = new Pen(Theme.Border, 1);
+            using var sf = new StringFormat { Alignment = StringAlignment.Center };
+
+            g.DrawLine(axisPen, padLeft, padTop + chartH, padLeft + chartW, padTop + chartH);
+
+            for (int i = 0; i < count; i++)
+            {
+                DataRow row = _dailyRevenue.Rows[i];
+                decimal val = Convert.ToDecimal(row["DoanhThu"]);
+                DateTime date = DateTime.Parse(row["Ngay"].ToString()!);
+
+                float barH = (float)(val / maxVal) * chartH;
+                float x = padLeft + i * slotW + (slotW - barW) / 2f;
+                float y = padTop + (chartH - barH);
+
+                g.FillRectangle(barBrush, x, y, barW, barH);
+                g.DrawString($"{val:N0}", valFont, textBrush, x + barW / 2f, y - 16, sf);
+                g.DrawString(date.ToString("dd/MM"), labelFont, mutedBrush2,
+                    x + barW / 2f, padTop + chartH + 6, sf);
             }
         }
 

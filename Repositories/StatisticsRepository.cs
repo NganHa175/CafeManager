@@ -97,5 +97,33 @@ namespace CafeManagement.Repositories
             }
             return dt;
         }
+
+        public DataTable GetDailyRevenue(DateTime fromDate, DateTime toDate)
+        {
+            DataTable dt = new DataTable();
+            using (var connection = new SqliteConnection(Database.ConnectionString))
+            {
+                connection.Open();
+                using (var cmd = connection.CreateCommand())
+                {
+                    cmd.CommandText = @"
+                        SELECT date(CreatedAt) AS [Ngay], SUM(TotalAmount) AS [DoanhThu]
+                        FROM Orders
+                        WHERE Status = 'Paid'
+                          AND date(CreatedAt) BETWEEN date($from) AND date($to)
+                        GROUP BY date(CreatedAt)
+                        ORDER BY date(CreatedAt) ASC";
+
+                    cmd.Parameters.AddWithValue("$from", fromDate.ToString("yyyy-MM-dd"));
+                    cmd.Parameters.AddWithValue("$to", toDate.ToString("yyyy-MM-dd"));
+
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        dt.Load(reader);
+                    }
+                }
+            }
+            return dt;
+        }
     }
 }
