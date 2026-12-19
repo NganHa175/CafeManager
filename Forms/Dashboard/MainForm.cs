@@ -7,6 +7,7 @@ namespace CafeManagement.Forms.Dashboard
     {
         private readonly string _currentUserName;
         private readonly string _currentUserRole;
+        private bool IsAdmin => string.Equals(_currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase);
 
         public MainForm(string fullName, string role)
         {
@@ -19,6 +20,7 @@ namespace CafeManagement.Forms.Dashboard
         {
             base.OnLoad(e);
             lblCurrentUser.Text = $"{_currentUserName}\n{_currentUserRole}";
+            btnUsers.Visible = IsAdmin;
             ToastForm.Success($"Welcome, {_currentUserName}!");
             NavigateTo("menu");
         }
@@ -34,6 +36,12 @@ namespace CafeManagement.Forms.Dashboard
 
         private void NavigateTo(string section)
         {
+            if (section == "users" && !IsAdmin)
+            {
+                ToastForm.Warning("Chỉ Admin mới có quyền quản lý tài khoản!");
+                return;
+            }
+
             ClearContent();
 
             switch (section)
@@ -87,7 +95,7 @@ namespace CafeManagement.Forms.Dashboard
                     break;
 
                 case "users":
-                    var userForm = new CafeManagement.Forms.Users.UserForm
+                    var userForm = new CafeManagement.Forms.Users.UserForm(_currentUserRole)
                     {
                         TopLevel = false,
                         FormBorderStyle = FormBorderStyle.None,
@@ -98,18 +106,6 @@ namespace CafeManagement.Forms.Dashboard
                     SetActiveButton(btnUsers);
                     break;
             }
-        }
-
-        private Label MakePlaceholder(string text)
-        {
-            return new Label
-            {
-                Text = $"{text}\nComing soon",
-                Font = Theme.MakeFont(16),
-                ForeColor = Theme.TextMuted,
-                TextAlign = ContentAlignment.MiddleCenter,
-                Dock = DockStyle.Fill,
-            };
         }
 
         private void SetActiveButton(Button activeBtn)
