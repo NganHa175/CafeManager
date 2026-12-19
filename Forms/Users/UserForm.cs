@@ -11,19 +11,43 @@ namespace CafeManagement.Forms.Users
         private const string RoleStaff = "Staff";
 
         private readonly UserRepository _userRepository = new UserRepository();
+        private readonly string _currentUserRole;
         private int _selectedUserId = 0;
         private string _selectedUserRole = "";
 
-        public UserForm()
+        private bool IsAdmin => string.Equals(_currentUserRole, RoleAdmin, StringComparison.OrdinalIgnoreCase);
+
+        public UserForm(string currentUserRole = RoleStaff)
         {
             InitializeComponent();
+            _currentUserRole = currentUserRole;
             UserData.AutoGenerateColumns = false;
         }
 
         private void UserForm_Load_1(object sender, EventArgs e)
         {
+            if (!IsAdmin)
+            {
+                ShowWarning("Chỉ có tài khoản quyền Admin mới được phép truy cập vào tính năng này!");
+                SetManagementEnabled(false);
+                return;
+            }
+
             LoadRoleComboBox();
             LoadUserList();
+        }
+
+        private void SetManagementEnabled(bool enabled)
+        {
+            UserData.Enabled = enabled;
+            AccountNameTB.Enabled = enabled;
+            PasswordTB.Enabled = enabled;
+            UsernameDisplayTB.Enabled = enabled;
+            UsernameCB.Enabled = enabled;
+            AddButton.Enabled = enabled;
+            ChangeButton.Enabled = enabled;
+            ChangePasswordButton.Enabled = enabled;
+            DeleteButton.Enabled = enabled;
         }
 
         // ===================== HÀM TIỆN ÍCH HIỂN THỊ THÔNG BÁO =====================
@@ -39,43 +63,14 @@ namespace CafeManagement.Forms.Users
 
         // ===================== PHÂN QUYỀN =====================
 
-        // Quét các Form đang mở, nếu Label ở sidebar ghi "Staff" thì không cho dùng chức năng
         private bool CheckAdminPermission()
         {
-            foreach (Form f in Application.OpenForms)
+            if (!IsAdmin)
             {
-                if (f != this && HasStaffRoleLabel(f))
-                {
-                    ShowWarning("Chỉ có tài khoản quyền Admin mới được phép truy cập vào tính năng này!");
-                    return false;
-                }
+                ShowWarning("Chỉ có tài khoản quyền Admin mới được phép truy cập vào tính năng này!");
+                return false;
             }
             return true;
-        }
-
-        // Tìm Label có dòng cuối cùng là "Staff" (đệ quy vào các control con)
-        private static bool HasStaffRoleLabel(Control parent)
-        {
-            foreach (Control c in parent.Controls)
-            {
-                if (c is Label lbl &&
-                    GetLastLine(lbl.Text).Equals(RoleStaff, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-                if (c.HasChildren && HasStaffRoleLabel(c))
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        // Lấy dòng cuối của một chuỗi (xử lý được cả "\n" lẫn "\r\n")
-        private static string GetLastLine(string text)
-        {
-            text = text.Trim();
-            return text.Substring(text.LastIndexOf('\n') + 1).Trim();
         }
 
         // ===================== TẢI DỮ LIỆU =====================

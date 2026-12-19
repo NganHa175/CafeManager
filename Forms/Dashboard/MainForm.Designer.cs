@@ -27,9 +27,9 @@ namespace CafeManagement.Forms.Dashboard
         private void InitializeComponent()
         {
             this.Text = "Cafe Manager";
-            this.ClientSize = new Size(1100, 680);
+            this.ClientSize = new Size(1220, 700);
             this.StartPosition = FormStartPosition.CenterScreen;
-            this.MinimumSize = new Size(960, 600);
+            this.MinimumSize = new Size(1060, 620);
             this.BackColor = Theme.Cream;
 
             pnlSidebar = new Panel
