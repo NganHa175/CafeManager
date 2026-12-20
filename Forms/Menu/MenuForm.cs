@@ -1,4 +1,4 @@
-﻿using CafeManagement.Helpers;
+using CafeManagement.Helpers;
 using CafeManagement.Models;
 using CafeManagement.Repositories;
 
@@ -60,6 +60,11 @@ namespace CafeManagement.Forms.Menu
         private void btnAdd_Click(object sender, EventArgs e)
         {
             if (!ValidateInput()) return;
+            if (_repo.ExistsByName(txtName.Text.Trim()))
+            {
+                ToastForm.Warning("An item with this name already exists.");
+                return;
+            }
             _repo.Add(new MenuItem
             {
                 Name = txtName.Text.Trim(),
@@ -76,6 +81,11 @@ namespace CafeManagement.Forms.Menu
         {
             if (_selectedId == -1) { ToastForm.Warning("Please select an item to update."); return; }
             if (!ValidateInput()) return;
+            if (_repo.ExistsByName(txtName.Text.Trim(), _selectedId))
+            {
+                ToastForm.Warning("An item with this name already exists.");
+                return;
+            }
             _repo.Update(new MenuItem
             {
                 Id = _selectedId,
@@ -132,9 +142,9 @@ namespace CafeManagement.Forms.Menu
                 ToastForm.Warning("Please enter item name.");
                 return false;
             }
-            if (!long.TryParse(txtPrice.Text.Trim(), out var price) || price < 0)
+            if (!long.TryParse(txtPrice.Text.Trim(), out var price) || price <= 0 || price > 100_000_000)
             {
-                ToastForm.Warning("Price must be a non-negative number.");
+                ToastForm.Warning("Price must be between 1 and 100,000,000.");
                 return false;
             }
             if (string.IsNullOrEmpty(txtCategory.Text.Trim()))

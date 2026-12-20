@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using CafeManagement.Helpers;
+using CafeManagement.Models;
 using CafeManagement.Repositories;
 
 namespace CafeManagement.Forms.Statistics
@@ -150,7 +151,10 @@ namespace CafeManagement.Forms.Statistics
             {
                 DataRow row = _dailyRevenue.Rows[i];
                 decimal val = Convert.ToDecimal(row["DoanhThu"]);
-                DateTime date = DateTime.Parse(row["Ngay"].ToString()!);
+                string rawDate = row["Ngay"]?.ToString() ?? "";
+                string dateLabel = DateTime.TryParse(rawDate, out DateTime parsedDate)
+                    ? parsedDate.ToString("dd/MM")
+                    : rawDate;
 
                 float barH = (float)(val / maxVal) * chartH;
                 float x = padLeft + i * slotW + (slotW - barW) / 2f;
@@ -158,7 +162,7 @@ namespace CafeManagement.Forms.Statistics
 
                 g.FillRectangle(barBrush, x, y, barW, barH);
                 g.DrawString($"{val:N0}", valFont, textBrush, x + barW / 2f, y - 16, sf);
-                g.DrawString(date.ToString("dd/MM"), labelFont, mutedBrush2,
+                g.DrawString(dateLabel, labelFont, mutedBrush2,
                     x + barW / 2f, padTop + chartH + 6, sf);
             }
         }
@@ -171,6 +175,11 @@ namespace CafeManagement.Forms.Statistics
             if (cellValue == null || cellValue == DBNull.Value) return;
 
             int orderId = Convert.ToInt32(cellValue);
+            string tableName = dgvStatistics.Rows[e.RowIndex].Cells["Tên Bàn"]?.Value?.ToString() ?? "";
+            long orderTotal = Convert.ToInt64(dgvStatistics.Rows[e.RowIndex].Cells["Tổng Tiền"]?.Value ?? 0);
+            DateTime paidAt = DateTime.TryParse(
+                dgvStatistics.Rows[e.RowIndex].Cells["Ngày Thanh Toán"]?.Value?.ToString(),
+                out var parsedPaidAt) ? parsedPaidAt : DateTime.Now;
 
             try
             {
@@ -179,13 +188,13 @@ namespace CafeManagement.Forms.Statistics
                 using var popup = new Form
                 {
                     Text = $"Chi tiết hóa đơn #{orderId}",
-                    Size = new Size(560, 360),
+                    Size = new Size(580, 410),
                     StartPosition = FormStartPosition.CenterParent,
                     FormBorderStyle = FormBorderStyle.FixedDialog,
                     MaximizeBox = false,
                     MinimizeBox = false,
                     BackColor = Theme.Cream,
-                    Padding = new Padding(12),
+                    Padding = new Padding(14),
                 };
 
                 var dgvDetails = new DataGridView
@@ -204,7 +213,50 @@ namespace CafeManagement.Forms.Statistics
                     Font = Theme.MakeFont(9.5f),
                 };
 
+                var pnlPopupBottom = new Panel
+                {
+                    Dock = DockStyle.Bottom,
+                    Height = 48,
+                    Padding = new Padding(0, 10, 0, 0),
+                };
+
+                var btnPrintBill = new Button
+                {
+                    Text = "Xem / In hóa đơn",
+                    Dock = DockStyle.Right,
+                    Width = 165,
+                };
+                Theme.Primary(btnPrintBill);
+                btnPrintBill.Click += (_, _) =>
+                {
+                    var receiptItems = new List<OrderItem>();
+                    foreach (DataRow row in dtDetails.Rows)
+                    {
+                        receiptItems.Add(new OrderItem
+                        {
+                            OrderId = orderId,
+                            MenuItemName = row["Tên Món"]?.ToString() ?? "",
+                            Quantity = Convert.ToInt32(row["SL"]),
+                            Price = Convert.ToInt64(row["Đơn Giá"]),
+                        });
+                    }
+                    ReceiptPrinter.ShowPreview(popup, orderId, tableName, paidAt, receiptItems, orderTotal);
+                };
+
+                var btnClosePopup = new Button
+                {
+                    Text = "Đóng",
+                    Dock = DockStyle.Left,
+                    Width = 96,
+                    DialogResult = DialogResult.Cancel,
+                };
+                Theme.Outline(btnClosePopup, Theme.TextMuted);
+
+                pnlPopupBottom.Controls.Add(btnClosePopup);
+                pnlPopupBottom.Controls.Add(btnPrintBill);
+
                 popup.Controls.Add(dgvDetails);
+                popup.Controls.Add(pnlPopupBottom);
                 popup.Shown += (s, args) =>
                 {
                     if (dgvDetails.Columns["Đơn Giá"] != null)

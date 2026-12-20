@@ -94,11 +94,12 @@ namespace CafeManagement.Forms.Statistics
             var pnlTop = new FlowLayoutPanel
             {
                 Dock = DockStyle.Top,
-                Height = 56,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 BackColor = Theme.Cream,
                 FlowDirection = FlowDirection.LeftToRight,
-                WrapContents = false,
-                Padding = new Padding(0, 10, 0, 0),
+                WrapContents = true,
+                Padding = new Padding(0, 8, 0, 8),
             };
 
             lblFrom = new Label
@@ -141,7 +142,7 @@ namespace CafeManagement.Forms.Statistics
             {
                 Text = "Thống kê",
                 Size = new Size(112, 34),
-                Margin = new Padding(0, 0, 10, 0),
+                Margin = new Padding(0, 0, 10, 6),
             };
             Theme.Primary(btnFilter);
 
@@ -149,7 +150,7 @@ namespace CafeManagement.Forms.Statistics
             {
                 Text = "Refresh",
                 Size = new Size(100, 34),
-                Margin = new Padding(0, 0, 16, 0),
+                Margin = new Padding(0, 0, 16, 6),
             };
             Theme.Outline(btnRefresh, Theme.TextMuted);
 
@@ -157,7 +158,7 @@ namespace CafeManagement.Forms.Statistics
             {
                 Text = "Hôm nay",
                 Size = new Size(88, 34),
-                Margin = new Padding(0, 0, 8, 0),
+                Margin = new Padding(0, 0, 8, 6),
             };
             Theme.Outline(btnToday, Theme.CaramelDark);
 
@@ -165,7 +166,7 @@ namespace CafeManagement.Forms.Statistics
             {
                 Text = "7 ngày",
                 Size = new Size(80, 34),
-                Margin = new Padding(0, 0, 8, 0),
+                Margin = new Padding(0, 0, 8, 6),
             };
             Theme.Outline(btnLast7Days, Theme.CaramelDark);
 
@@ -173,7 +174,7 @@ namespace CafeManagement.Forms.Statistics
             {
                 Text = "Tháng này",
                 Size = new Size(96, 34),
-                Margin = new Padding(0, 0, 16, 0),
+                Margin = new Padding(0, 0, 16, 6),
             };
             Theme.Outline(btnThisMonth, Theme.CaramelDark);
 
@@ -181,7 +182,7 @@ namespace CafeManagement.Forms.Statistics
             {
                 Text = "Xuất CSV",
                 Size = new Size(100, 34),
-                Margin = new Padding(0),
+                Margin = new Padding(0, 0, 0, 6),
             };
             Theme.Outline(btnExportCsv, Theme.CaramelDark);
 

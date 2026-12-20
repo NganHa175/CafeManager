@@ -370,14 +370,27 @@ namespace CafeManagement.Forms.Orders
             if (_selectedTable == null || _currentOrder == null || _currentItems.Count == 0) return;
 
             long total = _currentItems.Sum(i => (long)i.Subtotal);
-            using var dlg = new CheckoutDialog(_selectedTable.TableName, _currentOrder.Id, _currentItems, total);
+            int paidOrderId = _currentOrder.Id;
+            int paidTableId = _selectedTable.Id;
+            string paidTableName = _selectedTable.TableName;
+            var paidItems = _currentItems.ToList();
+
+            using var dlg = new CheckoutDialog(paidTableName, paidOrderId, paidItems, total);
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
+
+            long cashGiven = dlg.CashGiven;
+            bool shouldPrint = dlg.PrintReceipt;
 
             try
             {
-                _orderRepo.CheckoutOrder(_currentOrder.Id, _selectedTable.Id);
-                ToastForm.Success($"Thanh toán {_selectedTable.TableName} ({total:N0} ₫) thành công!");
-                LoadTables(_selectedTable.Id);
+                _orderRepo.CheckoutOrder(paidOrderId, paidTableId);
+                ToastForm.Success($"Thanh toán {paidTableName} ({total:N0} ₫) thành công!");
+                LoadTables(paidTableId);
+
+                if (shouldPrint)
+                {
+                    ReceiptPrinter.ShowPreview(this, paidOrderId, paidTableName, DateTime.Now, paidItems, total, cashGiven);
+                }
             }
             catch (Exception ex)
             {

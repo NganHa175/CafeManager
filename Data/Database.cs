@@ -1,10 +1,11 @@
-﻿using Microsoft.Data.Sqlite;
+using CafeManagement.Helpers;
+using Microsoft.Data.Sqlite;
 
 namespace CafeManagement.Data
 {
     public static class Database
     {
-        private static readonly string DbPath = "cafe.db";
+        private static readonly string DbPath = Path.Combine(AppContext.BaseDirectory, "cafe.db");
 
         public static string ConnectionString => $"Data Source={DbPath}";
 
@@ -56,6 +57,50 @@ namespace CafeManagement.Data
             SeedDefaultStaff();
             SeedDefaultTables();
             SeedDefaultMenuItems();
+            MigratePlaintextPasswords(connection);
+            SyncTableStatuses(connection);
+        }
+
+        private static void MigratePlaintextPasswords(SqliteConnection connection)
+        {
+            var toMigrate = new List<(int Id, string Password)>();
+            using (var selectCmd = connection.CreateCommand())
+            {
+                selectCmd.CommandText = "SELECT Id, Password FROM Users";
+                using var reader = selectCmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    int id = reader.GetInt32(0);
+                    string pwd = reader.GetString(1);
+                    if (!PasswordHelper.IsHashed(pwd))
+                        toMigrate.Add((id, pwd));
+                }
+            }
+
+            foreach (var item in toMigrate)
+            {
+                using var updateCmd = connection.CreateCommand();
+                updateCmd.CommandText = "UPDATE Users SET Password = @pwd WHERE Id = @id";
+                updateCmd.Parameters.AddWithValue("@pwd", PasswordHelper.Hash(item.Password));
+                updateCmd.Parameters.AddWithValue("@id", item.Id);
+                updateCmd.ExecuteNonQuery();
+            }
+        }
+
+        private static void SyncTableStatuses(SqliteConnection connection)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = @"
+                UPDATE CafeTables
+                SET Status = CASE
+                    WHEN EXISTS (
+                        SELECT 1 FROM Orders o
+                        WHERE o.TableId = CafeTables.Id AND o.Status = 'Open'
+                    ) THEN 'Occupied'
+                    ELSE 'Empty'
+                END;
+            ";
+            cmd.ExecuteNonQuery();
         }
 
         private static void SeedDefaultAdmin()
@@ -69,8 +114,9 @@ namespace CafeManagement.Data
             var insert = connection.CreateCommand();
             insert.CommandText = @"
                 INSERT INTO Users (Username, Password, Role, FullName)
-                VALUES ('admin', 'admin123', 'Admin', 'Administrator')
+                VALUES ('admin', @pwd, 'Admin', 'Administrator')
             ";
+            insert.Parameters.AddWithValue("@pwd", PasswordHelper.Hash("admin123"));
             insert.ExecuteNonQuery();
         }
 
@@ -85,8 +131,9 @@ namespace CafeManagement.Data
             var insert = connection.CreateCommand();
             insert.CommandText = @"
                 INSERT INTO Users (Username, Password, Role, FullName)
-                VALUES ('staff', 'staff123', 'Staff', 'Staff Member')
+                VALUES ('staff', @pwd, 'Staff', 'Staff Member')
             ";
+            insert.Parameters.AddWithValue("@pwd", PasswordHelper.Hash("staff123"));
             insert.ExecuteNonQuery();
         }
 

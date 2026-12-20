@@ -1,4 +1,4 @@
-﻿using CafeManagement.Data;
+using CafeManagement.Data;
 using CafeManagement.Forms.Dashboard;
 using CafeManagement.Helpers;
 using Microsoft.Data.Sqlite;
@@ -27,15 +27,15 @@ namespace CafeManagement.Forms.Auth
             connection.Open();
             var cmd = connection.CreateCommand();
             cmd.CommandText = @"
-                SELECT Id, FullName, Role
+                SELECT Id, FullName, Role, Password
                 FROM Users
-                WHERE Username = @username AND Password = @password
+                WHERE LOWER(Username) = LOWER(@username)
+                LIMIT 1
             ";
             cmd.Parameters.AddWithValue("@username", username);
-            cmd.Parameters.AddWithValue("@password", password);
 
             using var reader = cmd.ExecuteReader();
-            if (reader.Read())
+            if (reader.Read() && PasswordHelper.Verify(password, reader.GetString(3)))
             {
                 string fullName = reader.GetString(1);
                 string role = reader.GetString(2);

@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace CafeManagement.Repositories
 {
-    internal class TableRepository
+    public class TableRepository
     {
         public List<CafeTable> GetAll()
         {
@@ -97,6 +97,27 @@ namespace CafeManagement.Repositories
             cmd.CommandText = "DELETE FROM CafeTables WHERE Id = @id";
             cmd.Parameters.AddWithValue("@id", table.Id);
             cmd.ExecuteNonQuery();
+        }
+
+        public bool HasOpenOrder(int tableId)
+        {
+            using var connection = new SqliteConnection(Database.ConnectionString);
+            connection.Open();
+            var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM Orders WHERE TableId = @id AND Status = 'Open'";
+            cmd.Parameters.AddWithValue("@id", tableId);
+            return (long)(cmd.ExecuteScalar() ?? 0) > 0;
+        }
+
+        public bool ExistsByName(string tableName, int excludeId = 0)
+        {
+            using var connection = new SqliteConnection(Database.ConnectionString);
+            connection.Open();
+            var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM CafeTables WHERE LOWER(TableName) = LOWER(@name) AND Id != @excludeId";
+            cmd.Parameters.AddWithValue("@name", tableName.Trim());
+            cmd.Parameters.AddWithValue("@excludeId", excludeId);
+            return (long)(cmd.ExecuteScalar() ?? 0) > 0;
         }
     }
 }

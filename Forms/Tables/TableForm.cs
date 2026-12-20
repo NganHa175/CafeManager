@@ -7,7 +7,7 @@ namespace CafeManagement.Forms.Tables
     public partial class TableForm : Form
     {
         private List<CafeTable> lsTables = new();
-        private readonly List<string> lsStatus = new() { "Empty", "Occupied", "Paid" };
+        private readonly List<string> lsStatus = new() { "Empty", "Occupied" };
         private readonly TableRepository _tableRepo = new();
         private CafeTable? tableSelected;
 
@@ -112,10 +112,26 @@ namespace CafeManagement.Forms.Tables
             try
             {
                 string name = tbTbName.Text.Trim();
+                string finalName = string.IsNullOrEmpty(name) ? GenerateDefaultTableName() : name;
+
+                if (_tableRepo.ExistsByName(finalName))
+                {
+                    ToastForm.Warning($"Tên bàn \"{finalName}\" đã tồn tại.");
+                    return;
+                }
+
+                string status = cbbStatus.SelectedItem?.ToString() ?? "Empty";
+                if (!string.Equals(status, "Empty", StringComparison.OrdinalIgnoreCase))
+                {
+                    ToastForm.Warning("Bàn mới tạo phải ở trạng thái Empty (Occupied được cập nhật tự động khi có đơn).");
+                    cbbStatus.SelectedItem = "Empty";
+                    return;
+                }
+
                 var table = new CafeTable
                 {
-                    TableName = string.IsNullOrEmpty(name) ? GenerateDefaultTableName() : name,
-                    Status = cbbStatus.SelectedItem?.ToString() ?? "Empty",
+                    TableName = finalName,
+                    Status = "Empty",
                 };
                 _tableRepo.Add(table);
                 ToastForm.Success("Table added successfully!");
@@ -143,10 +159,38 @@ namespace CafeManagement.Forms.Tables
                     ToastForm.Warning("Please select a table to update.");
                     return;
                 }
-                CafeTable table = GetTable();
-                table.Id = tableSelected.Id;
-                if (string.IsNullOrEmpty(tbTbName.Text.Trim()))
-                    table.TableName = $"Table {tableSelected.Id}";
+
+                string inputName = tbTbName.Text.Trim();
+                string finalName = string.IsNullOrEmpty(inputName) ? $"Table {tableSelected.Id}" : inputName;
+                if (_tableRepo.ExistsByName(finalName, tableSelected.Id))
+                {
+                    ToastForm.Warning($"Tên bàn \"{finalName}\" đã tồn tại.");
+                    return;
+                }
+
+                string newStatus = cbbStatus.SelectedItem?.ToString() ?? tableSelected.Status;
+                bool hasOpenOrder = _tableRepo.HasOpenOrder(tableSelected.Id);
+
+                if (hasOpenOrder && !string.Equals(newStatus, "Occupied", StringComparison.OrdinalIgnoreCase))
+                {
+                    ToastForm.Warning("Bàn đang có đơn chưa thanh toán. Vui lòng thanh toán hoặc hủy đơn ở mục Orders.");
+                    cbbStatus.SelectedItem = "Occupied";
+                    return;
+                }
+
+                if (!hasOpenOrder && string.Equals(newStatus, "Occupied", StringComparison.OrdinalIgnoreCase))
+                {
+                    ToastForm.Warning("Không thể tự chuyển sang Occupied khi bàn chưa có đơn ở mục Orders.");
+                    cbbStatus.SelectedItem = "Empty";
+                    return;
+                }
+
+                var table = new CafeTable
+                {
+                    Id = tableSelected.Id,
+                    TableName = finalName,
+                    Status = newStatus,
+                };
                 _tableRepo.Update(table);
                 ToastForm.Success("Table updated successfully!");
                 LoadData();
@@ -173,6 +217,14 @@ namespace CafeManagement.Forms.Tables
                     ToastForm.Warning("Please select a table to delete.");
                     return;
                 }
+
+                if (string.Equals(tableSelected.Status, "Occupied", StringComparison.OrdinalIgnoreCase)
+                    || _tableRepo.HasOpenOrder(tableSelected.Id))
+                {
+                    ToastForm.Warning("Không thể xóa bàn đang có khách phục vụ! Hãy thanh toán hoặc hủy đơn trước.");
+                    return;
+                }
+
                 var confirm = MessageBox.Show(
                     "Are you sure you want to delete this table?",
                     "Confirm Delete",

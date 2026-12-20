@@ -1,4 +1,4 @@
-﻿using CafeManagement.Data;
+using CafeManagement.Data;
 using CafeManagement.Models;
 using Microsoft.Data.Sqlite;
 
@@ -83,6 +83,17 @@ namespace CafeManagement.Repositories
             cmd.CommandText = "DELETE FROM MenuItems WHERE Id = @id";
             cmd.Parameters.AddWithValue("@id", id);
             cmd.ExecuteNonQuery();
+        }
+
+        public bool ExistsByName(string name, int excludeId = 0)
+        {
+            using var connection = new SqliteConnection(Database.ConnectionString);
+            connection.Open();
+            var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM MenuItems WHERE LOWER(Name) = LOWER(@name) AND Id != @excludeId";
+            cmd.Parameters.AddWithValue("@name", name.Trim());
+            cmd.Parameters.AddWithValue("@excludeId", excludeId);
+            return (long)(cmd.ExecuteScalar() ?? 0) > 0;
         }
 
         private static MenuItem Read(SqliteDataReader r) => new MenuItem
