@@ -18,6 +18,8 @@ namespace CafeManagement.Forms.Statistics
         public StatisticsForm()
         {
             InitializeComponent();
+            FixLayoutStyles();
+
             this.Load += StatisticsForm_Load;
             btnFilter.Click += btnFilter_Click;
             btnRefresh.Click += btnRefresh_Click;
@@ -28,6 +30,196 @@ namespace CafeManagement.Forms.Statistics
             dgvStatistics.CellDoubleClick += dgvStatistics_CellDoubleClick;
             pnlChart.Paint += pnlChart_Paint;
             pnlChart.Resize += (s, e) => pnlChart.Invalidate();
+        }
+
+        private void FixLayoutStyles()
+        {
+            // 1. Tiêu đề chính
+            lblTitle.Text = "Thống kê doanh thu";
+            lblTitle.Font = Theme.MakeFont(18f, FontStyle.Bold);
+            lblTitle.ForeColor = Theme.TextDark;
+            lblTitle.Dock = DockStyle.Top;
+            lblTitle.Height = 42;
+            lblTitle.TextAlign = ContentAlignment.MiddleLeft;
+
+            // 2. Thanh lọc ngày và các nút bấm
+            pnlTop.Dock = DockStyle.Top;
+            pnlTop.Height = 52;
+            pnlTop.FlowDirection = FlowDirection.LeftToRight;
+            pnlTop.WrapContents = false;
+            pnlTop.Padding = new Padding(0, 8, 0, 8);
+            pnlTop.BackColor = Color.Transparent;
+
+            lblFrom.Text = "Từ ngày:";
+            lblFrom.AutoSize = true;
+            lblFrom.Font = Theme.MakeFont(9.5f);
+            lblFrom.ForeColor = Theme.TextDark;
+            lblFrom.Margin = new Padding(0, 6, 6, 0);
+
+            dtpFrom.Format = DateTimePickerFormat.Short;
+            dtpFrom.Size = new Size(115, 28);
+            dtpFrom.Font = Theme.MakeFont(9.5f);
+            dtpFrom.Margin = new Padding(0, 2, 12, 0);
+
+            lblTo.Text = "Đến ngày:";
+            lblTo.AutoSize = true;
+            lblTo.Font = Theme.MakeFont(9.5f);
+            lblTo.ForeColor = Theme.TextDark;
+            lblTo.Margin = new Padding(0, 6, 6, 0);
+
+            dtpTo.Format = DateTimePickerFormat.Short;
+            dtpTo.Size = new Size(115, 28);
+            dtpTo.Font = Theme.MakeFont(9.5f);
+            dtpTo.Margin = new Padding(0, 2, 14, 0);
+
+            void StyleBtn(Button b, string text, int width, Color back, Color fore)
+            {
+                b.Text = text;
+                b.Size = new Size(width, 30);
+                b.Margin = new Padding(0, 0, 8, 0);
+                b.BackColor = back;
+                b.ForeColor = fore;
+                b.FlatStyle = FlatStyle.Flat;
+                b.FlatAppearance.BorderSize = 0;
+                b.Font = Theme.MakeFont(9f, FontStyle.Bold);
+                b.Cursor = Cursors.Hand;
+            }
+
+            StyleBtn(btnFilter, "Lọc dữ liệu", 95, Theme.Caramel, Color.White);
+            StyleBtn(btnRefresh, "Làm mới", 84, Color.FromArgb(230, 222, 212), Theme.TextDark);
+            StyleBtn(btnToday, "Hôm nay", 88, Color.FromArgb(240, 232, 222), Theme.TextDark);
+            StyleBtn(btnLast7Days, "7 ngày qua", 92, Color.FromArgb(240, 232, 222), Theme.TextDark);
+            StyleBtn(btnThisMonth, "Tháng này", 94, Color.FromArgb(240, 232, 222), Theme.TextDark);
+            StyleBtn(btnExportCsv, "Xuất CSV", 90, Color.FromArgb(46, 125, 50), Color.White);
+
+            // 3. Khởi tạo & xếp 3 thẻ KPI
+            tlpKpi.Dock = DockStyle.Top;
+            tlpKpi.Height = 95;
+            tlpKpi.ColumnCount = 3;
+            tlpKpi.RowCount = 1;
+            tlpKpi.Padding = new Padding(0, 4, 0, 4);
+            tlpKpi.Controls.Clear();
+
+            var cardRevenue = CreateKpiCard("Tổng doanh thu", out lblKpiRevenue, Theme.Caramel);
+            var cardOrders = CreateKpiCard("Số đơn đã thanh toán", out lblKpiOrders, Theme.TextDark);
+            var cardAverage = CreateKpiCard("Trung bình / đơn", out lblKpiAverage, Theme.TextDark);
+
+            tlpKpi.Controls.Add(cardRevenue, 0, 0);
+            tlpKpi.Controls.Add(cardOrders, 1, 0);
+            tlpKpi.Controls.Add(cardAverage, 2, 0);
+
+            // 4. Khung Biểu đồ doanh thu theo ngày
+            pnlChartWrapper.Dock = DockStyle.Top;
+            pnlChartWrapper.Height = 200;
+            pnlChartWrapper.Padding = new Padding(0, 0, 0, 12);
+            pnlChartWrapper.BackColor = Color.Transparent;
+
+            pnlChartCard.Dock = DockStyle.Fill;
+            pnlChartCard.BackColor = Theme.Border;
+            pnlChartCard.Padding = new Padding(1);
+
+            pnlChart.Dock = DockStyle.Fill;
+            pnlChart.BackColor = Color.White;
+
+            // 5. Khung nội dung chính bên dưới (bảng hóa đơn + bảng Top món)
+            pnlContent.Dock = DockStyle.Fill;
+            pnlContent.BackColor = Color.Transparent;
+
+            // Bên phải: Top món bán chạy
+            pnlTopItemsWrapper.Dock = DockStyle.Right;
+            pnlTopItemsWrapper.Width = 340;
+            pnlTopItemsWrapper.Padding = new Padding(12, 0, 0, 0);
+            pnlTopItemsWrapper.BackColor = Color.Transparent;
+
+            pnlTopItemsCard.Dock = DockStyle.Fill;
+            pnlTopItemsCard.BackColor = Theme.Border;
+            pnlTopItemsCard.Padding = new Padding(1);
+
+            pnlTopItemsBody.Dock = DockStyle.Fill;
+            pnlTopItemsBody.BackColor = Color.White;
+
+            lblTopItemsTitle.Text = "Top món bán chạy";
+            lblTopItemsTitle.Font = Theme.MakeFont(10.5f, FontStyle.Bold);
+            lblTopItemsTitle.ForeColor = Theme.TextDark;
+            lblTopItemsTitle.Dock = DockStyle.Top;
+            lblTopItemsTitle.Height = 38;
+            lblTopItemsTitle.Padding = new Padding(12, 0, 0, 0);
+            lblTopItemsTitle.TextAlign = ContentAlignment.MiddleLeft;
+
+            pnlTopItemsDivider.Dock = DockStyle.Top;
+            pnlTopItemsDivider.Height = 1;
+            pnlTopItemsDivider.BackColor = Theme.Border;
+
+            dgvTopItems.Dock = DockStyle.Fill;
+            dgvTopItems.BackgroundColor = Color.White;
+            dgvTopItems.BorderStyle = BorderStyle.None;
+            dgvTopItems.RowHeadersVisible = false;
+            dgvTopItems.AllowUserToAddRows = false;
+            dgvTopItems.AllowUserToDeleteRows = false;
+            dgvTopItems.AllowUserToResizeRows = false;
+            dgvTopItems.ReadOnly = true;
+            dgvTopItems.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvTopItems.EnableHeadersVisualStyles = false;
+            dgvTopItems.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(246, 238, 228);
+            dgvTopItems.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.FromArgb(125, 108, 96);
+            dgvTopItems.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
+            dgvTopItems.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvTopItems.ColumnHeadersHeight = 34;
+
+            pnlTopItemsBody.Controls.SetChildIndex(dgvTopItems, 0);
+            pnlTopItemsBody.Controls.SetChildIndex(pnlTopItemsDivider, 1);
+            pnlTopItemsBody.Controls.SetChildIndex(lblTopItemsTitle, 2);
+
+            // Bên trái: Danh sách hóa đơn
+            pnlCard.Dock = DockStyle.Fill;
+            pnlCard.BackColor = Theme.Border;
+            pnlCard.Padding = new Padding(1);
+
+            pnlBottom.Dock = DockStyle.Bottom;
+            pnlBottom.Height = 40;
+            pnlBottom.BackColor = Color.White;
+
+            pnlDivider.Dock = DockStyle.Top;
+            pnlDivider.Height = 1;
+            pnlDivider.BackColor = Theme.Border;
+
+            lblOrderCount.Dock = DockStyle.Left;
+            lblOrderCount.Width = 200;
+            lblOrderCount.Padding = new Padding(12, 0, 0, 0);
+            lblOrderCount.TextAlign = ContentAlignment.MiddleLeft;
+            lblOrderCount.Font = Theme.MakeFont(9.5f, FontStyle.Bold);
+            lblOrderCount.ForeColor = Theme.TextMuted;
+
+            lblTotalRevenue.Dock = DockStyle.Right;
+            lblTotalRevenue.Width = 300;
+            lblTotalRevenue.Padding = new Padding(0, 0, 12, 0);
+            lblTotalRevenue.TextAlign = ContentAlignment.MiddleRight;
+            lblTotalRevenue.Font = Theme.MakeFont(10f, FontStyle.Bold);
+            lblTotalRevenue.ForeColor = Theme.Caramel;
+
+            dgvStatistics.Dock = DockStyle.Fill;
+            dgvStatistics.BackgroundColor = Color.White;
+            dgvStatistics.BorderStyle = BorderStyle.None;
+            dgvStatistics.RowHeadersVisible = false;
+            dgvStatistics.AllowUserToAddRows = false;
+            dgvStatistics.AllowUserToDeleteRows = false;
+            dgvStatistics.AllowUserToResizeRows = false;
+            dgvStatistics.ReadOnly = true;
+            dgvStatistics.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvStatistics.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvStatistics.ColumnHeadersHeight = 36;
+
+            pnlCard.Controls.SetChildIndex(dgvStatistics, 0);
+            pnlCard.Controls.SetChildIndex(pnlBottom, 1);
+
+            pnlContent.Controls.SetChildIndex(pnlCard, 0);
+            pnlContent.Controls.SetChildIndex(pnlTopItemsWrapper, 1);
+
+            this.Controls.SetChildIndex(pnlContent, 0);
+            this.Controls.SetChildIndex(pnlChartWrapper, 1);
+            this.Controls.SetChildIndex(tlpKpi, 2);
+            this.Controls.SetChildIndex(pnlTop, 3);
+            this.Controls.SetChildIndex(lblTitle, 4);
         }
 
         private void StatisticsForm_Load(object? sender, EventArgs e)
@@ -61,18 +253,27 @@ namespace CafeManagement.Forms.Statistics
                 // Top món bán chạy
                 DataTable dtTop = _repo.GetTopSellingItems(dtpFrom.Value, dtpTo.Value, 5);
                 dgvTopItems.DataSource = dtTop;
-                if (dgvTopItems.Columns["Doanh Thu"] != null)
+                dgvTopItems.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+                dgvTopItems.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
+
+                if (dgvTopItems.Columns["Tên Món"] != null)
                 {
-                    var col = dgvTopItems.Columns["Doanh Thu"];
-                    col.DefaultCellStyle.Format = "N0";
-                    col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-                    col.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+                    dgvTopItems.Columns["Tên Món"].FillWeight = 44;
                 }
                 if (dgvTopItems.Columns["Đã Bán"] != null)
                 {
                     var col = dgvTopItems.Columns["Đã Bán"];
+                    col.FillWeight = 24;
                     col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
                     col.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                }
+                if (dgvTopItems.Columns["Doanh Thu"] != null)
+                {
+                    var col = dgvTopItems.Columns["Doanh Thu"];
+                    col.FillWeight = 32;
+                    col.DefaultCellStyle.Format = "N0";
+                    col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                    col.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
                 }
                 dgvTopItems.ClearSelection();
 
@@ -129,7 +330,7 @@ namespace CafeManagement.Forms.Statistics
             }
             if (maxVal <= 0) maxVal = 1;
 
-            int padLeft = 24, padRight = 24, padTop = 48, padBottom = 30;
+            int padLeft = 24, padRight = 24, padTop = 56, padBottom = 30;
             int chartW = pnlChart.ClientSize.Width - padLeft - padRight;
             int chartH = pnlChart.ClientSize.Height - padTop - padBottom;
             if (chartW <= 0 || chartH <= 0) return;
@@ -157,7 +358,11 @@ namespace CafeManagement.Forms.Statistics
                 float y = padTop + (chartH - barH);
 
                 g.FillRectangle(barBrush, x, y, barW, barH);
-                g.DrawString($"{val:N0}", valFont, textBrush, x + barW / 2f, y - 16, sf);
+
+                string valText = $"{val:N0}";
+                SizeF valSize = g.MeasureString(valText, valFont);
+                g.DrawString(valText, valFont, textBrush, x + barW / 2f, y - valSize.Height - 8, sf);
+
                 g.DrawString(date.ToString("dd/MM"), labelFont, mutedBrush2,
                     x + barW / 2f, padTop + chartH + 6, sf);
             }
