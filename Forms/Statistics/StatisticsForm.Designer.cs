@@ -13,7 +13,16 @@ namespace CafeManagement.Forms.Statistics
         private DateTimePicker dtpTo = null!;
         private Button btnFilter = null!;
         private Button btnRefresh = null!;
+        private Button btnToday = null!;
+        private Button btnLast7Days = null!;
+        private Button btnThisMonth = null!;
+        private Button btnExportCsv = null!;
+        private Label lblKpiRevenue = null!;
+        private Label lblKpiOrders = null!;
+        private Label lblKpiAverage = null!;
         private DataGridView dgvStatistics = null!;
+        private DataGridView dgvTopItems = null!;
+        private Panel pnlChart = null!;
         private Label lblOrderCount = null!;
         private Label lblTotalRevenue = null!;
 
@@ -22,6 +31,48 @@ namespace CafeManagement.Forms.Statistics
             if (disposing && (components != null))
                 components.Dispose();
             base.Dispose(disposing);
+        }
+
+        private Panel CreateKpiCard(string title, out Label lblValue, Color valueColor)
+        {
+            var cardBorder = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Theme.Border,
+                Padding = new Padding(1),
+                Margin = new Padding(0, 0, 12, 12),
+            };
+
+            var cardBody = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.White,
+                Padding = new Padding(14, 10, 14, 10),
+            };
+
+            var lblCardTitle = new Label
+            {
+                Text = title,
+                Font = Theme.MakeFont(9f),
+                ForeColor = Theme.TextMuted,
+                Dock = DockStyle.Top,
+                Height = 20,
+                TextAlign = ContentAlignment.MiddleLeft,
+            };
+
+            lblValue = new Label
+            {
+                Text = "0",
+                Font = Theme.MakeFont(15f, FontStyle.Bold),
+                ForeColor = valueColor,
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft,
+            };
+
+            cardBody.Controls.Add(lblValue);
+            cardBody.Controls.Add(lblCardTitle);
+            cardBorder.Controls.Add(cardBody);
+            return cardBorder;
         }
 
         private void InitializeComponent()
@@ -98,16 +149,73 @@ namespace CafeManagement.Forms.Statistics
             {
                 Text = "Refresh",
                 Size = new Size(100, 34),
-                Margin = new Padding(0),
+                Margin = new Padding(0, 0, 16, 0),
             };
             Theme.Outline(btnRefresh, Theme.TextMuted);
+
+            btnToday = new Button
+            {
+                Text = "Hôm nay",
+                Size = new Size(88, 34),
+                Margin = new Padding(0, 0, 8, 0),
+            };
+            Theme.Outline(btnToday, Theme.CaramelDark);
+
+            btnLast7Days = new Button
+            {
+                Text = "7 ngày",
+                Size = new Size(80, 34),
+                Margin = new Padding(0, 0, 8, 0),
+            };
+            Theme.Outline(btnLast7Days, Theme.CaramelDark);
+
+            btnThisMonth = new Button
+            {
+                Text = "Tháng này",
+                Size = new Size(96, 34),
+                Margin = new Padding(0, 0, 16, 0),
+            };
+            Theme.Outline(btnThisMonth, Theme.CaramelDark);
+
+            btnExportCsv = new Button
+            {
+                Text = "Xuất CSV",
+                Size = new Size(100, 34),
+                Margin = new Padding(0),
+            };
+            Theme.Outline(btnExportCsv, Theme.CaramelDark);
 
             pnlTop.Controls.AddRange(new Control[]
             {
                 lblFrom, dtpFrom,
                 lblTo, dtpTo,
                 btnFilter, btnRefresh,
+                btnToday, btnLast7Days, btnThisMonth,
+                btnExportCsv,
             });
+
+            // 3 thẻ KPI Cards
+            var tlpKpi = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 82,
+                ColumnCount = 3,
+                RowCount = 1,
+                BackColor = Theme.Cream,
+                Margin = new Padding(0),
+            };
+            tlpKpi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
+            tlpKpi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
+            tlpKpi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.34f));
+
+            var cardRevenue = CreateKpiCard("Tổng doanh thu", out lblKpiRevenue, Theme.CaramelDark);
+            var cardOrders = CreateKpiCard("Số đơn đã thanh toán", out lblKpiOrders, Theme.TextDark);
+            var cardAverage = CreateKpiCard("Trung bình / đơn", out lblKpiAverage, Theme.TextDark);
+            cardAverage.Margin = new Padding(0, 0, 0, 12);
+
+            tlpKpi.Controls.Add(cardRevenue, 0, 0);
+            tlpKpi.Controls.Add(cardOrders, 1, 0);
+            tlpKpi.Controls.Add(cardAverage, 2, 0);
 
             dgvStatistics = new DataGridView
             {
@@ -193,7 +301,120 @@ namespace CafeManagement.Forms.Statistics
             pnlCard.Controls.Add(dgvStatistics);
             pnlCard.Controls.Add(pnlBottom);
 
-            this.Controls.Add(pnlCard);
+            // Panel bên phải hiển thị Top món bán chạy
+            var pnlTopItemsWrapper = new Panel
+            {
+                Dock = DockStyle.Right,
+                Width = 332,
+                BackColor = Theme.Cream,
+                Padding = new Padding(12, 0, 0, 0),
+            };
+
+            var pnlTopItemsCard = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Theme.Border,
+                Padding = new Padding(1),
+            };
+
+            var pnlTopItemsBody = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.White,
+            };
+
+            var lblTopItemsTitle = new Label
+            {
+                Text = "Top món bán chạy",
+                Font = Theme.MakeFont(11f, FontStyle.Bold),
+                ForeColor = Theme.TextDark,
+                Dock = DockStyle.Top,
+                Height = 42,
+                Padding = new Padding(12, 0, 0, 0),
+                TextAlign = ContentAlignment.MiddleLeft,
+                BackColor = Color.White,
+            };
+
+            var pnlTopItemsDivider = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 1,
+                BackColor = Theme.Border,
+            };
+
+            dgvTopItems = new DataGridView
+            {
+                Dock = DockStyle.Fill,
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                MultiSelect = false,
+                BackgroundColor = Color.White,
+                BorderStyle = BorderStyle.None,
+                RowHeadersVisible = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                Font = Theme.MakeFont(9.5f),
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                EnableHeadersVisualStyles = false,
+                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
+                GridColor = Theme.Border,
+                ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None,
+                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
+                ColumnHeadersHeight = 36,
+            };
+            dgvTopItems.RowTemplate.Height = 36;
+            dgvTopItems.ColumnHeadersDefaultCellStyle.BackColor = Theme.HeaderBack;
+            dgvTopItems.ColumnHeadersDefaultCellStyle.ForeColor = Theme.TextMuted;
+            dgvTopItems.ColumnHeadersDefaultCellStyle.Font = Theme.MakeFont(9f, FontStyle.Bold);
+            dgvTopItems.ColumnHeadersDefaultCellStyle.Padding = new Padding(8, 0, 8, 0);
+            dgvTopItems.DefaultCellStyle.ForeColor = Theme.TextDark;
+            dgvTopItems.DefaultCellStyle.SelectionBackColor = Theme.SelectedRow;
+            dgvTopItems.DefaultCellStyle.SelectionForeColor = Theme.TextDark;
+            dgvTopItems.DefaultCellStyle.Padding = new Padding(8, 0, 8, 0);
+
+            pnlTopItemsBody.Controls.Add(dgvTopItems);
+            pnlTopItemsBody.Controls.Add(pnlTopItemsDivider);
+            pnlTopItemsBody.Controls.Add(lblTopItemsTitle);
+            pnlTopItemsCard.Controls.Add(pnlTopItemsBody);
+            pnlTopItemsWrapper.Controls.Add(pnlTopItemsCard);
+
+            // Panel biểu đồ cột doanh thu theo ngày (GDI+)
+            var pnlChartWrapper = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 192,
+                BackColor = Theme.Cream,
+                Padding = new Padding(0, 12, 0, 0),
+            };
+
+            var pnlChartCard = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Theme.Border,
+                Padding = new Padding(1),
+            };
+
+            pnlChart = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.White,
+            };
+
+            pnlChartCard.Controls.Add(pnlChart);
+            pnlChartWrapper.Controls.Add(pnlChartCard);
+
+            var pnlContent = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Theme.Cream,
+            };
+            pnlContent.Controls.Add(pnlCard);
+            pnlContent.Controls.Add(pnlTopItemsWrapper);
+
+            this.Controls.Add(pnlContent);
+            this.Controls.Add(pnlChartWrapper);
+            this.Controls.Add(tlpKpi);
             this.Controls.Add(pnlTop);
             this.Controls.Add(lblTitle);
         }
