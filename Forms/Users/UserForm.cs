@@ -101,6 +101,15 @@ namespace CafeManagement.Forms.Users
 
         // ===================== CHỌN DÒNG TRÊN BẢNG =====================
 
+        private void UserData_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (UserData.Columns[e.ColumnIndex].Name == "Password" && e.Value != null)
+            {
+                e.Value = "••••••••";
+                e.FormattingApplied = true;
+            }
+        }
+
         private void UserData_CellClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex >= 0 && UserData.Rows[e.RowIndex].DataBoundItem is User selectedUser)
@@ -108,7 +117,7 @@ namespace CafeManagement.Forms.Users
                 _selectedUserId = selectedUser.Id;
                 _selectedUserRole = selectedUser.Role;
                 AccountNameTB.Text = selectedUser.Username;
-                PasswordTB.Text = selectedUser.Password;
+                PasswordTB.Text = "";
                 UsernameDisplayTB.Text = selectedUser.FullName;
                 UsernameCB.SelectedItem = selectedUser.Role;
             }
@@ -150,6 +159,21 @@ namespace CafeManagement.Forms.Users
             if (_selectedUserId == 0 || string.IsNullOrWhiteSpace(AccountNameTB.Text))
             {
                 ShowWarning("Vui lòng chọn một tài khoản trên bảng trước khi sửa!");
+                return;
+            }
+
+            if (_userRepository.IsUsernameTakenByOther(AccountNameTB.Text, _selectedUserId))
+            {
+                ShowError("Tên tài khoản đã tồn tại! Vui lòng chọn tên khác.");
+                return;
+            }
+
+            string newRole = UsernameCB.SelectedItem?.ToString() ?? RoleStaff;
+            if (string.Equals(_selectedUserRole, RoleAdmin, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(newRole, RoleAdmin, StringComparison.OrdinalIgnoreCase)
+                && _userRepository.CountAdmins() <= 1)
+            {
+                ShowError("Không thể hạ quyền tài khoản Admin cuối cùng của hệ thống!");
                 return;
             }
 

@@ -8,18 +8,23 @@ namespace CafeManagement.Forms.Orders
         private readonly long _totalAmount;
         private readonly TextBox _txtCashGiven;
         private readonly Label _lblChangeValue;
+        private readonly CheckBox _chkPrintReceipt;
         private readonly Button _btnConfirm;
+
+        public long CashGiven { get; private set; }
+        public bool PrintReceipt => _chkPrintReceipt.Checked;
 
         public CheckoutDialog(string tableName, int orderId, List<OrderItem> items, long totalAmount)
         {
             _totalAmount = totalAmount;
+            CashGiven = totalAmount;
 
             this.Text = "Xác nhận thanh toán";
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
             this.MinimizeBox = false;
             this.StartPosition = FormStartPosition.CenterParent;
-            this.ClientSize = new Size(500, 560);
+            this.ClientSize = new Size(500, 595);
             this.BackColor = Theme.Cream;
             this.Padding = new Padding(22, 18, 22, 18);
 
@@ -111,7 +116,7 @@ namespace CafeManagement.Forms.Orders
             var pnlCalc = new Panel
             {
                 Dock = DockStyle.Bottom,
-                Height = 228,
+                Height = 264,
                 BackColor = Theme.Cream,
                 Padding = new Padding(0, 12, 0, 0),
             };
@@ -210,6 +215,18 @@ namespace CafeManagement.Forms.Orders
             };
             pnlChangeRow.Controls.Add(_lblChangeValue);
 
+            var pnlPrintRow = new Panel { Dock = DockStyle.Top, Height = 32, Padding = new Padding(0, 4, 0, 0) };
+            _chkPrintReceipt = new CheckBox
+            {
+                Text = "Xem / In hóa đơn sau khi thanh toán",
+                Font = Theme.MakeFont(9.5f),
+                ForeColor = Theme.TextDark,
+                Dock = DockStyle.Left,
+                AutoSize = true,
+                Checked = true,
+            };
+            pnlPrintRow.Controls.Add(_chkPrintReceipt);
+
             var pnlButtons = new Panel { Dock = DockStyle.Bottom, Height = 44 };
             var btnCancel = new Button
             {
@@ -233,6 +250,7 @@ namespace CafeManagement.Forms.Orders
             pnlButtons.Controls.Add(_btnConfirm);
 
             pnlCalc.Controls.Add(pnlButtons);
+            pnlCalc.Controls.Add(pnlPrintRow);
             pnlCalc.Controls.Add(pnlChangeRow);
             pnlCalc.Controls.Add(flpQuickCash);
             pnlCalc.Controls.Add(pnlCashRow);
@@ -307,6 +325,7 @@ namespace CafeManagement.Forms.Orders
                 return;
             }
 
+            CashGiven = cash;
             this.DialogResult = DialogResult.OK;
             this.Close();
         }

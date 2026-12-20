@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.Data.Sqlite;
 using CafeManagement.Data;
+using CafeManagement.Helpers;
 using CafeManagement.Models;
 
 namespace CafeManagement.Repositories
@@ -59,7 +60,7 @@ namespace CafeManagement.Repositories
                         VALUES ($username, $password, $role, $fullName)";
 
                     cmd.Parameters.AddWithValue("$username", user.Username.Trim());
-                    cmd.Parameters.AddWithValue("$password", user.Password);
+                    cmd.Parameters.AddWithValue("$password", PasswordHelper.EnsureHashed(user.Password));
                     cmd.Parameters.AddWithValue("$role", user.Role);
                     cmd.Parameters.AddWithValue("$fullName", user.FullName);
 
@@ -68,19 +69,26 @@ namespace CafeManagement.Repositories
             }
         }
 
-        // Cập nhật thông tin user theo Id
+        // Cập nhật thông tin user theo Id (giữ nguyên mật khẩu cũ nếu Password trống)
         public bool UpdateUser(User user)
         {
+            if (IsUsernameTakenByOther(user.Username, user.Id)) return false;
+
             using (var conn = GetConnection())
             using (var cmd = conn.CreateCommand())
             {
-                cmd.CommandText = @"
-                    UPDATE Users 
-                    SET Username = $username, Password = $password, FullName = $fullName, Role = $role 
-                    WHERE Id = $id";
+                bool updatePassword = !string.IsNullOrWhiteSpace(user.Password);
+                cmd.CommandText = updatePassword
+                    ? @"UPDATE Users
+                        SET Username = $username, Password = $password, FullName = $fullName, Role = $role
+                        WHERE Id = $id"
+                    : @"UPDATE Users
+                        SET Username = $username, FullName = $fullName, Role = $role
+                        WHERE Id = $id";
 
                 cmd.Parameters.AddWithValue("$username", user.Username.Trim());
-                cmd.Parameters.AddWithValue("$password", user.Password);
+                if (updatePassword)
+                    cmd.Parameters.AddWithValue("$password", PasswordHelper.EnsureHashed(user.Password));
                 cmd.Parameters.AddWithValue("$fullName", user.FullName);
                 cmd.Parameters.AddWithValue("$role", user.Role);
                 cmd.Parameters.AddWithValue("$id", user.Id);
@@ -95,8 +103,8 @@ namespace CafeManagement.Repositories
             using (var conn = GetConnection())
             using (var cmd = conn.CreateCommand())
             {
-                cmd.CommandText = "UPDATE Users SET Password = $password WHERE Username = $username";
-                cmd.Parameters.AddWithValue("$password", newPassword);
+                cmd.CommandText = "UPDATE Users SET Password = $password WHERE LOWER(Username) = LOWER($username)";
+                cmd.Parameters.AddWithValue("$password", PasswordHelper.EnsureHashed(newPassword));
                 cmd.Parameters.AddWithValue("$username", username.Trim());
 
                 return cmd.ExecuteNonQuery() > 0;
@@ -164,10 +172,34 @@ namespace CafeManagement.Repositories
             using (var conn = GetConnection())
             using (var cmd = conn.CreateCommand())
             {
-                cmd.CommandText = "SELECT COUNT(*) FROM Users WHERE Username = $username";
+                cmd.CommandText = "SELECT COUNT(*) FROM Users WHERE LOWER(Username) = LOWER($username)";
                 cmd.Parameters.AddWithValue("$username", username.Trim());
                 long count = (long)(cmd.ExecuteScalar() ?? 0);
                 return count > 0;
+            }
+        }
+
+        // Kiểm tra username đã thuộc về user khác chưa (tránh lỗi UNIQUE khi sửa)
+        public bool IsUsernameTakenByOther(string username, int excludeId)
+        {
+            using (var conn = GetConnection())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "SELECT COUNT(*) FROM Users WHERE LOWER(Username) = LOWER($username) AND Id != $id";
+                cmd.Parameters.AddWithValue("$username", username.Trim());
+                cmd.Parameters.AddWithValue("$id", excludeId);
+                return (long)(cmd.ExecuteScalar() ?? 0) > 0;
+            }
+        }
+
+        // Đếm số tài khoản Admin hiện có
+        public long CountAdmins()
+        {
+            using (var conn = GetConnection())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "SELECT COUNT(*) FROM Users WHERE LOWER(Role) = 'admin'";
+                return (long)(cmd.ExecuteScalar() ?? 0);
             }
         }
     }
