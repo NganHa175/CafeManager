@@ -1,5 +1,4 @@
 using CafeManagement.Data;
-using CafeManagement.Forms.Dashboard;
 using CafeManagement.Helpers;
 using Microsoft.Data.Sqlite;
 
@@ -7,6 +6,9 @@ namespace CafeManagement.Forms.Auth
 {
     public partial class LoginForm : Form
     {
+        public string LoggedInFullName { get; private set; } = "";
+        public string LoggedInRole { get; private set; } = "";
+
         public LoginForm()
         {
             InitializeComponent();
@@ -37,12 +39,11 @@ namespace CafeManagement.Forms.Auth
             using var reader = cmd.ExecuteReader();
             if (reader.Read() && PasswordHelper.Verify(password, reader.GetString(3)))
             {
-                string fullName = reader.GetString(1);
-                string role = reader.GetString(2);
+                LoggedInFullName = reader.GetString(1);
+                LoggedInRole = reader.GetString(2);
                 reader.Close();
 
-                this.Hide();
-                new MainForm(fullName, role).ShowDialog();
+                this.DialogResult = DialogResult.OK;
                 this.Close();
             }
             else

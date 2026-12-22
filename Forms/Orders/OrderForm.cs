@@ -31,7 +31,7 @@ namespace CafeManagement.Forms.Orders
 
         // ==================== TABLES ====================
 
-        private void LoadTables(int? selectTableId = null)
+        private void LoadTables(int? selectTableId = null, int? selectOrderItemId = null)
         {
             _tables = _tableRepo.GetAll();
             int occupiedCount = _tables.Count(t => string.Equals(t.Status, "Occupied", StringComparison.OrdinalIgnoreCase));
@@ -41,13 +41,17 @@ namespace CafeManagement.Forms.Orders
             _selectedTable = _tables.FirstOrDefault(t => t.Id == targetId);
 
             RenderTableTiles();
-            LoadCurrentOrder();
+            LoadCurrentOrder(selectOrderItemId);
         }
 
         private void RenderTableTiles()
         {
             flpTables.SuspendLayout();
-            flpTables.Controls.Clear();
+            foreach (Control old in flpTables.Controls.Cast<Control>().ToList())
+            {
+                flpTables.Controls.Remove(old);
+                old.Dispose();
+            }
 
             foreach (var table in _tables)
             {
@@ -227,7 +231,7 @@ namespace CafeManagement.Forms.Orders
                     item.Id,
                     item.MenuItemName,
                     item.Quantity,
-                    $"{(long)item.Subtotal:N0} ₫"
+                    $"{item.Subtotal:N0} ₫"
                 );
                 dgvBill.Rows[idx].Tag = item;
                 if (selectOrderItemId.HasValue && item.Id == selectOrderItemId.Value)
@@ -238,7 +242,7 @@ namespace CafeManagement.Forms.Orders
             if (rowToSelect >= 0)
                 dgvBill.Rows[rowToSelect].Selected = true;
 
-            long total = _currentItems.Sum(i => (long)i.Subtotal);
+            long total = _currentItems.Sum(i => i.Subtotal);
             lblTotalAmount.Text = $"{total:N0} ₫";
             UpdateBillButtonsState();
         }
@@ -279,9 +283,7 @@ namespace CafeManagement.Forms.Orders
                 int newQty = item.Quantity + delta;
                 _orderRepo.UpdateItemQuantity(_currentOrder.Id, _selectedTable.Id, item.Id, newQty);
                 int? keepItemId = newQty > 0 ? item.Id : null;
-                LoadTables(_selectedTable.Id);
-                if (keepItemId.HasValue)
-                    LoadCurrentOrder(keepItemId);
+                LoadTables(_selectedTable.Id, keepItemId);
             }
             catch (Exception ex)
             {
@@ -369,7 +371,7 @@ namespace CafeManagement.Forms.Orders
         {
             if (_selectedTable == null || _currentOrder == null || _currentItems.Count == 0) return;
 
-            long total = _currentItems.Sum(i => (long)i.Subtotal);
+            long total = _currentItems.Sum(i => i.Subtotal);
             int paidOrderId = _currentOrder.Id;
             int paidTableId = _selectedTable.Id;
             string paidTableName = _selectedTable.TableName;

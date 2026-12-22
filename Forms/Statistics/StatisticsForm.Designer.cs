@@ -56,7 +56,7 @@ namespace CafeManagement.Forms.Statistics
                 Font = Theme.MakeFont(9f),
                 ForeColor = Theme.TextMuted,
                 Dock = DockStyle.Top,
-                Height = 20,
+                Height = 24,
                 TextAlign = ContentAlignment.MiddleLeft,
             };
 

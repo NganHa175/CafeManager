@@ -134,7 +134,7 @@ namespace CafeManagement.Helpers
                     new RectangleF(margin, y, colNameW - 4, 18), sfLeftClip);
                 g.DrawString(item.Quantity.ToString(), bodyFont, darkBrush,
                     new RectangleF(colQtyX, y, colQtyW, 18), sfCenter);
-                g.DrawString($"{(long)item.Subtotal:N0}", bodyFont, darkBrush,
+                g.DrawString($"{item.Subtotal:N0}", bodyFont, darkBrush,
                     new RectangleF(colSubX, y, colSubW, 18), sfRight);
                 y += 20;
             }

@@ -101,7 +101,7 @@ namespace CafeManagement.Forms.Orders
                 dgvSummary.Rows.Add(
                     item.MenuItemName,
                     item.Quantity,
-                    $"{(long)item.Subtotal:N0} ₫"
+                    $"{item.Subtotal:N0} ₫"
                 );
             }
 

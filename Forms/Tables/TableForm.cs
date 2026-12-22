@@ -60,31 +60,22 @@ namespace CafeManagement.Forms.Tables
             }
         }
 
+        private string GetDefaultTablePrefix()
+            => lsTables.Any(t => t.TableName.StartsWith("Bàn ", StringComparison.OrdinalIgnoreCase))
+                ? "Bàn"
+                : "Table";
+
         private string GenerateDefaultTableName()
         {
+            string prefix = GetDefaultTablePrefix();
             var existing = new HashSet<string>(
                 lsTables.Select(t => t.TableName),
                 StringComparer.OrdinalIgnoreCase
             );
             int num = lsTables.Count > 0 ? lsTables.Max(t => t.Id) + 1 : 1;
-            while (existing.Contains($"Table {num}"))
+            while (existing.Contains($"{prefix} {num}"))
                 num++;
-            return $"Table {num}";
-        }
-
-        public CafeTable GetTable()
-        {
-            int id = int.TryParse(tbTbID.Text, out int parsedId) ? parsedId : 1;
-            string name = tbTbName.Text.Trim();
-            if (string.IsNullOrEmpty(name))
-                name = GenerateDefaultTableName();
-
-            return new CafeTable
-            {
-                Id = id,
-                TableName = name,
-                Status = cbbStatus.SelectedItem?.ToString() ?? "Empty",
-            };
+            return $"{prefix} {num}";
         }
 
         private void TableForm_Load(object? sender, EventArgs e)
@@ -161,7 +152,7 @@ namespace CafeManagement.Forms.Tables
                 }
 
                 string inputName = tbTbName.Text.Trim();
-                string finalName = string.IsNullOrEmpty(inputName) ? $"Table {tableSelected.Id}" : inputName;
+                string finalName = string.IsNullOrEmpty(inputName) ? $"{GetDefaultTablePrefix()} {tableSelected.Id}" : inputName;
                 if (_tableRepo.ExistsByName(finalName, tableSelected.Id))
                 {
                     ToastForm.Warning($"Tên bàn \"{finalName}\" đã tồn tại.");

@@ -45,39 +45,42 @@ namespace CafeManagement.Forms.Statistics
 
             // 2. Thanh lọc ngày và các nút bấm
             pnlTop.Dock = DockStyle.Top;
-            pnlTop.Height = 52;
+            pnlTop.AutoSize = true;
+            pnlTop.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             pnlTop.FlowDirection = FlowDirection.LeftToRight;
-            pnlTop.WrapContents = false;
-            pnlTop.Padding = new Padding(0, 8, 0, 8);
+            pnlTop.WrapContents = true;
+            pnlTop.Padding = new Padding(0, 6, 0, 6);
             pnlTop.BackColor = Color.Transparent;
 
             lblFrom.Text = "Từ ngày:";
             lblFrom.AutoSize = true;
             lblFrom.Font = Theme.MakeFont(9.5f);
             lblFrom.ForeColor = Theme.TextDark;
-            lblFrom.Margin = new Padding(0, 6, 6, 0);
+            lblFrom.Margin = new Padding(0, 6, 6, 6);
 
-            dtpFrom.Format = DateTimePickerFormat.Short;
-            dtpFrom.Size = new Size(115, 28);
+            dtpFrom.Format = DateTimePickerFormat.Custom;
+            dtpFrom.CustomFormat = "dd/MM/yyyy";
+            dtpFrom.Size = new Size(130, 28);
             dtpFrom.Font = Theme.MakeFont(9.5f);
-            dtpFrom.Margin = new Padding(0, 2, 12, 0);
+            dtpFrom.Margin = new Padding(0, 2, 12, 6);
 
             lblTo.Text = "Đến ngày:";
             lblTo.AutoSize = true;
             lblTo.Font = Theme.MakeFont(9.5f);
             lblTo.ForeColor = Theme.TextDark;
-            lblTo.Margin = new Padding(0, 6, 6, 0);
+            lblTo.Margin = new Padding(0, 6, 6, 6);
 
-            dtpTo.Format = DateTimePickerFormat.Short;
-            dtpTo.Size = new Size(115, 28);
+            dtpTo.Format = DateTimePickerFormat.Custom;
+            dtpTo.CustomFormat = "dd/MM/yyyy";
+            dtpTo.Size = new Size(130, 28);
             dtpTo.Font = Theme.MakeFont(9.5f);
-            dtpTo.Margin = new Padding(0, 2, 14, 0);
+            dtpTo.Margin = new Padding(0, 2, 14, 6);
 
             void StyleBtn(Button b, string text, int width, Color back, Color fore)
             {
                 b.Text = text;
                 b.Size = new Size(width, 30);
-                b.Margin = new Padding(0, 0, 8, 0);
+                b.Margin = new Padding(0, 0, 8, 6);
                 b.BackColor = back;
                 b.ForeColor = fore;
                 b.FlatStyle = FlatStyle.Flat;
@@ -104,6 +107,7 @@ namespace CafeManagement.Forms.Statistics
             var cardRevenue = CreateKpiCard("Tổng doanh thu", out lblKpiRevenue, Theme.Caramel);
             var cardOrders = CreateKpiCard("Số đơn đã thanh toán", out lblKpiOrders, Theme.TextDark);
             var cardAverage = CreateKpiCard("Trung bình / đơn", out lblKpiAverage, Theme.TextDark);
+            cardAverage.Margin = new Padding(0, 0, 0, 12);
 
             tlpKpi.Controls.Add(cardRevenue, 0, 0);
             tlpKpi.Controls.Add(cardOrders, 1, 0);
@@ -154,10 +158,14 @@ namespace CafeManagement.Forms.Statistics
             dgvTopItems.Dock = DockStyle.Fill;
             dgvTopItems.BackgroundColor = Color.White;
             dgvTopItems.BorderStyle = BorderStyle.None;
+            dgvTopItems.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            dgvTopItems.GridColor = Theme.Border;
+            dgvTopItems.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
             dgvTopItems.RowHeadersVisible = false;
             dgvTopItems.AllowUserToAddRows = false;
             dgvTopItems.AllowUserToDeleteRows = false;
             dgvTopItems.AllowUserToResizeRows = false;
+            dgvTopItems.MultiSelect = false;
             dgvTopItems.ReadOnly = true;
             dgvTopItems.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvTopItems.EnableHeadersVisualStyles = false;
@@ -165,7 +173,8 @@ namespace CafeManagement.Forms.Statistics
             dgvTopItems.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.FromArgb(125, 108, 96);
             dgvTopItems.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
             dgvTopItems.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dgvTopItems.ColumnHeadersHeight = 34;
+            dgvTopItems.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            dgvTopItems.ColumnHeadersHeight = 36;
 
             pnlTopItemsBody.Controls.SetChildIndex(dgvTopItems, 0);
             pnlTopItemsBody.Controls.SetChildIndex(pnlTopItemsDivider, 1);
@@ -201,14 +210,21 @@ namespace CafeManagement.Forms.Statistics
             dgvStatistics.Dock = DockStyle.Fill;
             dgvStatistics.BackgroundColor = Color.White;
             dgvStatistics.BorderStyle = BorderStyle.None;
+            dgvStatistics.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            dgvStatistics.GridColor = Theme.Border;
+            dgvStatistics.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+            dgvStatistics.EnableHeadersVisualStyles = false;
+            dgvStatistics.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
             dgvStatistics.RowHeadersVisible = false;
             dgvStatistics.AllowUserToAddRows = false;
             dgvStatistics.AllowUserToDeleteRows = false;
             dgvStatistics.AllowUserToResizeRows = false;
+            dgvStatistics.MultiSelect = false;
             dgvStatistics.ReadOnly = true;
             dgvStatistics.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvStatistics.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dgvStatistics.ColumnHeadersHeight = 36;
+            dgvStatistics.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            dgvStatistics.ColumnHeadersHeight = 38;
 
             pnlCard.Controls.SetChildIndex(dgvStatistics, 0);
             pnlCard.Controls.SetChildIndex(pnlBottom, 1);
@@ -367,7 +383,7 @@ namespace CafeManagement.Forms.Statistics
                 SizeF valSize = g.MeasureString(valText, valFont);
                 g.DrawString(valText, valFont, textBrush, x + barW / 2f, y - valSize.Height - 8, sf);
 
-                g.DrawString(date.ToString("dd/MM"), labelFont, mutedBrush2,
+                g.DrawString(dateLabel, labelFont, mutedBrush2,
                     x + barW / 2f, padTop + chartH + 6, sf);
             }
         }

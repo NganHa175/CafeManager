@@ -1,5 +1,6 @@
-﻿using CafeManagement.Data;
+using CafeManagement.Data;
 using CafeManagement.Forms.Auth;
+using CafeManagement.Forms.Dashboard;
 
 namespace CafeManagement
 {
@@ -10,7 +11,27 @@ namespace CafeManagement
         {
             ApplicationConfiguration.Initialize();
             Database.Initialize();
-            Application.Run(new LoginForm());
+
+            while (true)
+            {
+                string fullName;
+                string role;
+
+                using (var login = new LoginForm())
+                {
+                    if (login.ShowDialog() != DialogResult.OK)
+                        break;
+
+                    fullName = login.LoggedInFullName;
+                    role = login.LoggedInRole;
+                }
+
+                using var main = new MainForm(fullName, role);
+                Application.Run(main);
+
+                if (!main.IsLogout)
+                    break;
+            }
         }
     }
 }

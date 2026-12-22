@@ -8,6 +8,7 @@ namespace CafeManagement.Forms.Dashboard
         private readonly string _currentUserName;
         private readonly string _currentUserRole;
         private bool IsAdmin => string.Equals(_currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase);
+        public bool IsLogout { get; private set; }
 
         public MainForm(string fullName, string role)
         {
@@ -34,6 +35,16 @@ namespace CafeManagement.Forms.Dashboard
             }
         }
 
+        private void ShowChildForm(Form form, Button activeBtn)
+        {
+            form.TopLevel = false;
+            form.FormBorderStyle = FormBorderStyle.None;
+            form.Dock = DockStyle.Fill;
+            pnlContent.Controls.Add(form);
+            form.Show();
+            SetActiveButton(activeBtn);
+        }
+
         private void NavigateTo(string section)
         {
             if (section == "users" && !IsAdmin)
@@ -47,63 +58,23 @@ namespace CafeManagement.Forms.Dashboard
             switch (section)
             {
                 case "menu":
-                    var menuForm = new CafeManagement.Forms.Menu.MenuForm
-                    {
-                        TopLevel = false,
-                        FormBorderStyle = FormBorderStyle.None,
-                        Dock = DockStyle.Fill,
-                    };
-                    pnlContent.Controls.Add(menuForm);
-                    menuForm.Show();
-                    SetActiveButton(btnMenu);
+                    ShowChildForm(new CafeManagement.Forms.Menu.MenuForm(), btnMenu);
                     break;
 
                 case "tables":
-                    var tableForm = new CafeManagement.Forms.Tables.TableForm
-                    {
-                        TopLevel = false,
-                        FormBorderStyle = FormBorderStyle.None,
-                        Dock = DockStyle.Fill,
-                    };
-                    pnlContent.Controls.Add(tableForm);
-                    tableForm.Show();
-                    SetActiveButton(btnTables);
+                    ShowChildForm(new CafeManagement.Forms.Tables.TableForm(), btnTables);
                     break;
 
                 case "orders":
-                    var orderForm = new CafeManagement.Forms.Orders.OrderForm
-                    {
-                        TopLevel = false,
-                        FormBorderStyle = FormBorderStyle.None,
-                        Dock = DockStyle.Fill,
-                    };
-                    pnlContent.Controls.Add(orderForm);
-                    orderForm.Show();
-                    SetActiveButton(btnOrders);
+                    ShowChildForm(new CafeManagement.Forms.Orders.OrderForm(), btnOrders);
                     break;
 
                 case "statistics":
-                    var statisticsForm = new CafeManagement.Forms.Statistics.StatisticsForm
-                    {
-                        TopLevel = false,
-                        FormBorderStyle = FormBorderStyle.None,
-                        Dock = DockStyle.Fill,
-                    };
-                    pnlContent.Controls.Add(statisticsForm);
-                    statisticsForm.Show();
-                    SetActiveButton(btnStatistics);
+                    ShowChildForm(new CafeManagement.Forms.Statistics.StatisticsForm(), btnStatistics);
                     break;
 
                 case "users":
-                    var userForm = new CafeManagement.Forms.Users.UserForm(_currentUserRole)
-                    {
-                        TopLevel = false,
-                        FormBorderStyle = FormBorderStyle.None,
-                        Dock = DockStyle.Fill,
-                    };
-                    pnlContent.Controls.Add(userForm);
-                    userForm.Show();
-                    SetActiveButton(btnUsers);
+                    ShowChildForm(new CafeManagement.Forms.Users.UserForm(_currentUserRole), btnUsers);
                     break;
             }
         }
@@ -135,8 +106,7 @@ namespace CafeManagement.Forms.Dashboard
 
             if (confirm == DialogResult.Yes)
             {
-                this.Hide();
-                new LoginForm().ShowDialog();
+                IsLogout = true;
                 this.Close();
             }
         }
