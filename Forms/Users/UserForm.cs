@@ -12,15 +12,19 @@ namespace CafeManagement.Forms.Users
 
         private readonly UserRepository _userRepository = new UserRepository();
         private readonly string _currentUserRole;
+        private readonly int _currentUserId;
+        private readonly Action<string, string>? _onCurrentUserUpdated;
         private int _selectedUserId = 0;
         private string _selectedUserRole = "";
 
         private bool IsAdmin => string.Equals(_currentUserRole, RoleAdmin, StringComparison.OrdinalIgnoreCase);
 
-        public UserForm(string currentUserRole = RoleStaff)
+        public UserForm(string currentUserRole = RoleStaff, int currentUserId = 0, Action<string, string>? onCurrentUserUpdated = null)
         {
             InitializeComponent();
             _currentUserRole = currentUserRole;
+            _currentUserId = currentUserId;
+            _onCurrentUserUpdated = onCurrentUserUpdated;
             UserData.AutoGenerateColumns = false;
         }
 
@@ -177,8 +181,12 @@ namespace CafeManagement.Forms.Users
                 return;
             }
 
-            if (_userRepository.UpdateUser(BuildUserFromInputs(_selectedUserId)))
+            var updated = BuildUserFromInputs(_selectedUserId);
+            if (_userRepository.UpdateUser(updated))
             {
+                if (_selectedUserId == _currentUserId)
+                    _onCurrentUserUpdated?.Invoke(updated.FullName, updated.Role);
+
                 ShowInfo("Cập nhật tài khoản thành công!");
                 RefreshAfterChange();
             }

@@ -120,6 +120,32 @@ namespace CafeManagement.Data
             insert.ExecuteNonQuery();
         }
 
+        public static void ResetDefaultAdmin()
+        {
+            using var connection = new SqliteConnection(ConnectionString);
+            connection.Open();
+
+            string hash = PasswordHelper.Hash("admin123");
+            using var check = connection.CreateCommand();
+            check.CommandText = "SELECT COUNT(*) FROM Users WHERE Username = 'admin'";
+            bool exists = (long)(check.ExecuteScalar() ?? 0) > 0;
+
+            using var cmd = connection.CreateCommand();
+            if (exists)
+            {
+                cmd.CommandText = "UPDATE Users SET Password = @pwd, Role = 'Admin' WHERE Username = 'admin'";
+            }
+            else
+            {
+                cmd.CommandText = @"
+                    INSERT INTO Users (Username, Password, Role, FullName)
+                    VALUES ('admin', @pwd, 'Admin', 'Administrator')
+                ";
+            }
+            cmd.Parameters.AddWithValue("@pwd", hash);
+            cmd.ExecuteNonQuery();
+        }
+
         private static void SeedDefaultStaff()
         {
             using var connection = new SqliteConnection(ConnectionString);

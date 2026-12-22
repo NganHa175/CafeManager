@@ -103,7 +103,7 @@ namespace CafeManagement.Repositories
             using (var conn = GetConnection())
             using (var cmd = conn.CreateCommand())
             {
-                cmd.CommandText = "UPDATE Users SET Password = $password WHERE LOWER(Username) = LOWER($username)";
+                cmd.CommandText = "UPDATE Users SET Password = $password WHERE Username = $username";
                 cmd.Parameters.AddWithValue("$password", PasswordHelper.EnsureHashed(newPassword));
                 cmd.Parameters.AddWithValue("$username", username.Trim());
 

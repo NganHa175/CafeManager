@@ -5,23 +5,30 @@ namespace CafeManagement.Forms.Dashboard
 {
     public partial class MainForm : Form
     {
-        private readonly string _currentUserName;
-        private readonly string _currentUserRole;
+        private readonly int _currentUserId;
+        private string _currentUserName;
+        private string _currentUserRole;
         private bool IsAdmin => string.Equals(_currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase);
         public bool IsLogout { get; private set; }
 
-        public MainForm(string fullName, string role)
+        public MainForm(string fullName, string role, int userId = 0)
         {
             InitializeComponent();
+            _currentUserId = userId;
             _currentUserName = fullName;
             _currentUserRole = role;
+        }
+
+        private void RefreshUserHeader()
+        {
+            lblCurrentUser.Text = $"{_currentUserRole}\n{_currentUserName}";
+            btnUsers.Visible = IsAdmin;
         }
 
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
-            lblCurrentUser.Text = $"{_currentUserName}\n{_currentUserRole}";
-            btnUsers.Visible = IsAdmin;
+            RefreshUserHeader();
             ToastForm.Success($"Welcome, {_currentUserName}!");
             NavigateTo("menu");
         }
@@ -74,7 +81,17 @@ namespace CafeManagement.Forms.Dashboard
                     break;
 
                 case "users":
-                    ShowChildForm(new CafeManagement.Forms.Users.UserForm(_currentUserRole), btnUsers);
+                    ShowChildForm(new CafeManagement.Forms.Users.UserForm(
+                        _currentUserRole,
+                        _currentUserId,
+                        (fullName, role) =>
+                        {
+                            _currentUserName = fullName;
+                            _currentUserRole = role;
+                            RefreshUserHeader();
+                            if (!IsAdmin)
+                                NavigateTo("menu");
+                        }), btnUsers);
                     break;
             }
         }

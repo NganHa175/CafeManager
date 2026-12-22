@@ -6,6 +6,7 @@ namespace CafeManagement.Forms.Auth
 {
     public partial class LoginForm : Form
     {
+        public int LoggedInUserId { get; private set; }
         public string LoggedInFullName { get; private set; } = "";
         public string LoggedInRole { get; private set; } = "";
 
@@ -31,7 +32,7 @@ namespace CafeManagement.Forms.Auth
             cmd.CommandText = @"
                 SELECT Id, FullName, Role, Password
                 FROM Users
-                WHERE LOWER(Username) = LOWER(@username)
+                WHERE Username = @username
                 LIMIT 1
             ";
             cmd.Parameters.AddWithValue("@username", username);
@@ -39,6 +40,7 @@ namespace CafeManagement.Forms.Auth
             using var reader = cmd.ExecuteReader();
             if (reader.Read() && PasswordHelper.Verify(password, reader.GetString(3)))
             {
+                LoggedInUserId = reader.GetInt32(0);
                 LoggedInFullName = reader.GetString(1);
                 LoggedInRole = reader.GetString(2);
                 reader.Close();
