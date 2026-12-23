@@ -12,7 +12,7 @@ namespace CafeManagement.Repositories
 
             using var cmd = connection.CreateCommand();
             cmd.CommandText = @"
-                SELECT Id, TableId, UserId, CreatedAt, PaidAt, Status, TotalAmount,
+                SELECT Id, TableId, COALESCE(TableName, ''), UserId, CreatedAt, PaidAt, Status, TotalAmount,
                        DiscountPercent, DiscountAmount, CashGiven, PaymentMethod
                 FROM Orders
                 WHERE TableId = @tableId AND Status = 'Open'
@@ -28,15 +28,16 @@ namespace CafeManagement.Repositories
             {
                 Id = reader.GetInt32(0),
                 TableId = reader.IsDBNull(1) ? 0 : reader.GetInt32(1),
-                UserId = reader.IsDBNull(2) ? 0 : reader.GetInt32(2),
-                CreatedAt = DateTime.TryParse(reader.GetString(3), out var dt) ? dt : DateTime.Now,
-                PaidAt = !reader.IsDBNull(4) && DateTime.TryParse(reader.GetString(4), out var paid) ? paid : null,
-                Status = reader.GetString(5),
-                TotalAmount = reader.GetInt64(6),
-                DiscountPercent = reader.IsDBNull(7) ? 0 : reader.GetInt32(7),
-                DiscountAmount = reader.IsDBNull(8) ? 0 : reader.GetInt64(8),
-                CashGiven = reader.IsDBNull(9) ? null : reader.GetInt64(9),
-                PaymentMethod = reader.IsDBNull(10) ? "Cash" : reader.GetString(10),
+                TableName = reader.IsDBNull(2) ? "" : reader.GetString(2),
+                UserId = reader.IsDBNull(3) ? 0 : reader.GetInt32(3),
+                CreatedAt = DateTime.TryParse(reader.GetString(4), out var dt) ? dt : DateTime.Now,
+                PaidAt = !reader.IsDBNull(5) && DateTime.TryParse(reader.GetString(5), out var paid) ? paid : null,
+                Status = reader.GetString(6),
+                TotalAmount = reader.GetInt64(7),
+                DiscountPercent = reader.IsDBNull(8) ? 0 : reader.GetInt32(8),
+                DiscountAmount = reader.IsDBNull(9) ? 0 : reader.GetInt64(9),
+                CashGiven = reader.IsDBNull(10) ? null : reader.GetInt64(10),
+                PaymentMethod = reader.IsDBNull(11) ? "Cash" : reader.GetString(11),
             };
         }
 
@@ -159,16 +160,58 @@ namespace CafeManagement.Repositories
 
             if (newQuantity <= 0)
             {
+                using var existsCmd = connection.CreateCommand();
+                existsCmd.Transaction = tx;
+                existsCmd.CommandText = "SELECT COUNT(*) FROM OrderItems WHERE Id = @id AND OrderId = @orderId";
+                existsCmd.Parameters.AddWithValue("@id", orderItemId);
+                existsCmd.Parameters.AddWithValue("@orderId", orderId);
+                if ((long)(existsCmd.ExecuteScalar() ?? 0) == 0)
+                {
+                    tx.Commit();
+                    return;
+                }
+
+                using var countCmd = connection.CreateCommand();
+                countCmd.Transaction = tx;
+                countCmd.CommandText = "SELECT COUNT(*) FROM OrderItems WHERE OrderId = @orderId";
+                countCmd.Parameters.AddWithValue("@orderId", orderId);
+                long totalItems = (long)(countCmd.ExecuteScalar() ?? 0);
+
+                // Nếu là dòng món cuối cùng: không xóa dòng món, hủy mềm đơn và giữ nguyên TotalAmount
+                if (totalItems <= 1)
+                {
+                    string tableName = GetTableName(connection, tx, tableId);
+                    using var cancelOrderCmd = connection.CreateCommand();
+                    cancelOrderCmd.Transaction = tx;
+                    cancelOrderCmd.CommandText = @"
+                        UPDATE Orders
+                        SET Status = 'Cancelled',
+                            TableName = CASE WHEN @tableName != '' THEN @tableName ELSE TableName END
+                        WHERE Id = @orderId AND Status = 'Open'
+                    ";
+                    cancelOrderCmd.Parameters.AddWithValue("@tableName", tableName);
+                    cancelOrderCmd.Parameters.AddWithValue("@orderId", orderId);
+                    cancelOrderCmd.ExecuteNonQuery();
+
+                    SetTableStatus(connection, tx, tableId, "Empty");
+                    tx.Commit();
+                    return;
+                }
+
                 using var deleteItemCmd = connection.CreateCommand();
                 deleteItemCmd.Transaction = tx;
                 deleteItemCmd.CommandText = "DELETE FROM OrderItems WHERE Id = @id AND OrderId = @orderId";
                 deleteItemCmd.Parameters.AddWithValue("@id", orderItemId);
                 deleteItemCmd.Parameters.AddWithValue("@orderId", orderId);
                 deleteItemCmd.ExecuteNonQuery();
+
+                RecalculateOrderTotal(connection, tx, orderId);
+                tx.Commit();
+                return;
             }
-            else
+
+            using (var updateCmd = connection.CreateCommand())
             {
-                using var updateCmd = connection.CreateCommand();
                 updateCmd.Transaction = tx;
                 updateCmd.CommandText = "UPDATE OrderItems SET Quantity = @qty WHERE Id = @id AND OrderId = @orderId";
                 updateCmd.Parameters.AddWithValue("@qty", newQuantity);
@@ -177,27 +220,7 @@ namespace CafeManagement.Repositories
                 updateCmd.ExecuteNonQuery();
             }
 
-            using var countCmd = connection.CreateCommand();
-            countCmd.Transaction = tx;
-            countCmd.CommandText = "SELECT COUNT(*) FROM OrderItems WHERE OrderId = @orderId";
-            countCmd.Parameters.AddWithValue("@orderId", orderId);
-            long remaining = (long)(countCmd.ExecuteScalar() ?? 0);
-
-            if (remaining == 0)
-            {
-                using var deleteOrderCmd = connection.CreateCommand();
-                deleteOrderCmd.Transaction = tx;
-                deleteOrderCmd.CommandText = "DELETE FROM Orders WHERE Id = @orderId";
-                deleteOrderCmd.Parameters.AddWithValue("@orderId", orderId);
-                deleteOrderCmd.ExecuteNonQuery();
-
-                SetTableStatus(connection, tx, tableId, "Empty");
-            }
-            else
-            {
-                RecalculateOrderTotal(connection, tx, orderId);
-            }
-
+            RecalculateOrderTotal(connection, tx, orderId);
             tx.Commit();
         }
 
@@ -207,23 +230,27 @@ namespace CafeManagement.Repositories
             int userId = 0,
             long? cashGiven = null,
             string paymentMethod = "Cash",
-            int discountPercent = 0)
+            int discountPercent = 0,
+            int maxDiscountPercent = 100)
         {
             using var connection = Database.OpenConnection();
             using var tx = connection.BeginTransaction();
 
-            int clampedDiscount = Math.Clamp(discountPercent, 0, 100);
+            int effectiveMax = Math.Clamp(maxDiscountPercent, 0, 100);
+            int clampedDiscount = Math.Clamp(discountPercent, 0, effectiveMax);
             long subtotal = RecalculateOrderTotal(connection, tx, orderId);
             long discountAmount = (long)Math.Round(subtotal * (clampedDiscount / 100.0), MidpointRounding.AwayFromZero);
             long finalTotal = Math.Max(0, subtotal - discountAmount);
             long effectiveCash = cashGiven ?? finalTotal;
             string method = string.IsNullOrWhiteSpace(paymentMethod) ? "Cash" : paymentMethod;
+            string tableName = GetTableName(connection, tx, tableId);
 
             using var payCmd = connection.CreateCommand();
             payCmd.Transaction = tx;
             payCmd.CommandText = @"
                 UPDATE Orders
                 SET Status = 'Paid',
+                    TableName = CASE WHEN @tableName != '' THEN @tableName ELSE TableName END,
                     PaidAt = @paidAt,
                     TotalAmount = @total,
                     DiscountPercent = @discPct,
@@ -233,6 +260,7 @@ namespace CafeManagement.Repositories
                     UserId = CASE WHEN @userId IS NOT NULL THEN @userId ELSE UserId END
                 WHERE Id = @orderId
             ";
+            payCmd.Parameters.AddWithValue("@tableName", tableName);
             payCmd.Parameters.AddWithValue("@paidAt", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
             payCmd.Parameters.AddWithValue("@total", finalTotal);
             payCmd.Parameters.AddWithValue("@discPct", clampedDiscount);
@@ -253,9 +281,17 @@ namespace CafeManagement.Repositories
             using var connection = Database.OpenConnection();
             using var tx = connection.BeginTransaction();
 
+            string tableName = GetTableName(connection, tx, tableId);
+
             using var cancelOrderCmd = connection.CreateCommand();
             cancelOrderCmd.Transaction = tx;
-            cancelOrderCmd.CommandText = "UPDATE Orders SET Status = 'Cancelled' WHERE Id = @orderId AND Status = 'Open'";
+            cancelOrderCmd.CommandText = @"
+                UPDATE Orders
+                SET Status = 'Cancelled',
+                    TableName = CASE WHEN @tableName != '' THEN @tableName ELSE TableName END
+                WHERE Id = @orderId AND Status = 'Open'
+            ";
+            cancelOrderCmd.Parameters.AddWithValue("@tableName", tableName);
             cancelOrderCmd.Parameters.AddWithValue("@orderId", orderId);
             cancelOrderCmd.ExecuteNonQuery();
 
@@ -396,6 +432,15 @@ namespace CafeManagement.Repositories
             updateOrderCmd.ExecuteNonQuery();
 
             return total;
+        }
+
+        private static string GetTableName(SqliteConnection connection, SqliteTransaction tx, int tableId)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "SELECT TableName FROM CafeTables WHERE Id = @id LIMIT 1";
+            cmd.Parameters.AddWithValue("@id", tableId);
+            return cmd.ExecuteScalar()?.ToString() ?? "";
         }
 
         private static void SetTableStatus(SqliteConnection connection, SqliteTransaction tx, int tableId, string status)

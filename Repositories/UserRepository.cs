@@ -145,6 +145,20 @@ namespace CafeManagement.Repositories
             }
         }
 
+        // Đổi mật khẩu cho user theo Id
+        public bool ChangePasswordById(int userId, string newPassword)
+        {
+            using (var conn = GetConnection())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "UPDATE Users SET Password = $password WHERE Id = $id";
+                cmd.Parameters.AddWithValue("$password", PasswordHelper.EnsureHashed(newPassword));
+                cmd.Parameters.AddWithValue("$id", userId);
+
+                return cmd.ExecuteNonQuery() > 0;
+            }
+        }
+
         // Xóa user theo Id (giữ nguyên khóa chính, không đánh lại ID)
         public bool DeleteUser(int id)
         {

@@ -13,6 +13,7 @@ namespace CafeManagement.Forms.Orders
         private readonly OrderRepository _orderRepo = new();
         private readonly int _currentUserId;
         private readonly string _currentUserName;
+        private readonly bool _isAdmin;
 
         private List<CafeTable> _tables = new();
         private List<MenuItem> _availableMenu = new();
@@ -20,11 +21,12 @@ namespace CafeManagement.Forms.Orders
         private Order? _currentOrder;
         private List<OrderItem> _currentItems = new();
 
-        public OrderForm(int currentUserId = 0, string currentUserName = "")
+        public OrderForm(int currentUserId = 0, string currentUserName = "", bool isAdmin = false)
         {
             InitializeComponent();
             _currentUserId = currentUserId;
             _currentUserName = currentUserName;
+            _isAdmin = isAdmin;
         }
 
         private void OrderForm_Load(object? sender, EventArgs e)
@@ -302,6 +304,19 @@ namespace CafeManagement.Forms.Orders
 
         private void btnQtyMinus_Click(object? sender, EventArgs e) => ChangeSelectedItemQty(-1);
 
+        private bool ConfirmCancelLastItem()
+        {
+            if (_selectedTable == null || _currentOrder == null) return false;
+
+            var confirm = MessageBox.Show(
+                $"Đây là món cuối cùng trong đơn #{_currentOrder.Id} của {_selectedTable.TableName}.\nBạn có chắc chắn muốn hủy đơn này không?",
+                "Xác nhận hủy đơn",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning
+            );
+            return confirm == DialogResult.Yes;
+        }
+
         private void ChangeSelectedItemQty(int delta)
         {
             if (_selectedTable == null || _currentOrder == null) return;
@@ -312,10 +327,16 @@ namespace CafeManagement.Forms.Orders
                 return;
             }
 
+            int newQty = item.Quantity + delta;
+            bool willCancelOrder = newQty <= 0 && _currentItems.Count <= 1;
+            if (willCancelOrder && !ConfirmCancelLastItem()) return;
+
             try
             {
-                int newQty = item.Quantity + delta;
                 _orderRepo.UpdateItemQuantity(_currentOrder.Id, _selectedTable.Id, item.Id, newQty);
+                if (willCancelOrder)
+                    ToastForm.Info($"Đã hủy đơn của {_selectedTable.TableName}.");
+
                 int? keepItemId = newQty > 0 ? item.Id : null;
                 LoadTables(_selectedTable.Id, keepItemId);
             }
@@ -335,9 +356,15 @@ namespace CafeManagement.Forms.Orders
                 return;
             }
 
+            bool willCancelOrder = _currentItems.Count <= 1;
+            if (willCancelOrder && !ConfirmCancelLastItem()) return;
+
             try
             {
                 _orderRepo.UpdateItemQuantity(_currentOrder.Id, _selectedTable.Id, item.Id, 0);
+                if (willCancelOrder)
+                    ToastForm.Info($"Đã hủy đơn của {_selectedTable.TableName}.");
+
                 LoadTables(_selectedTable.Id);
             }
             catch (Exception ex)
@@ -411,7 +438,7 @@ namespace CafeManagement.Forms.Orders
             string paidTableName = _selectedTable.TableName;
             var paidItems = _currentItems.ToList();
 
-            using var dlg = new CheckoutDialog(paidTableName, paidOrderId, paidItems, subtotal);
+            using var dlg = new CheckoutDialog(paidTableName, paidOrderId, paidItems, subtotal, _isAdmin);
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
 
             long cashGiven = dlg.CashGiven;
@@ -423,7 +450,8 @@ namespace CafeManagement.Forms.Orders
 
             try
             {
-                _orderRepo.CheckoutOrder(paidOrderId, paidTableId, _currentUserId, cashGiven, paymentMethod, discountPercent);
+                int maxDiscount = _isAdmin ? 100 : 20;
+                _orderRepo.CheckoutOrder(paidOrderId, paidTableId, _currentUserId, cashGiven, paymentMethod, discountPercent, maxDiscount);
                 ToastForm.Success($"Thanh toán {paidTableName} ({finalTotal:N0} ₫) thành công!");
                 LoadTables(paidTableId);
 

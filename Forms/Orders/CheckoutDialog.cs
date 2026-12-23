@@ -23,10 +23,11 @@ namespace CafeManagement.Forms.Orders
         public string PaymentMethod => _cbbPaymentMethod.SelectedIndex == 1 ? "Transfer" : "Cash";
         public bool PrintReceipt => _chkPrintReceipt.Checked;
 
-        public CheckoutDialog(string tableName, int orderId, List<OrderItem> items, long totalAmount)
+        public CheckoutDialog(string tableName, int orderId, List<OrderItem> items, long totalAmount, bool isAdmin = false)
         {
             _subtotal = totalAmount;
             CashGiven = totalAmount;
+            int maxDiscountPercent = isAdmin ? 100 : 20;
 
             this.Text = "Xác nhận thanh toán";
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -158,7 +159,7 @@ namespace CafeManagement.Forms.Orders
             var pnlDiscountRow = new Panel { Dock = DockStyle.Top, Height = 38, Padding = new Padding(0, 4, 0, 0) };
             pnlDiscountRow.Controls.Add(new Label
             {
-                Text = "Giảm giá (%):",
+                Text = isAdmin ? "Giảm giá (%):" : "Giảm giá (tối đa 20%):",
                 Font = Theme.MakeFont(9.5f),
                 ForeColor = Theme.TextMuted,
                 Dock = DockStyle.Left,
@@ -176,7 +177,7 @@ namespace CafeManagement.Forms.Orders
             _nudDiscount = new NumericUpDown
             {
                 Minimum = 0,
-                Maximum = 100,
+                Maximum = maxDiscountPercent,
                 Value = 0,
                 Width = 66,
                 Font = Theme.MakeFont(10f),

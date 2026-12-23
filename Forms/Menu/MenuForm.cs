@@ -19,13 +19,15 @@ namespace CafeManagement.Forms.Menu
 
         private readonly MenuRepository _repo = new MenuRepository();
         private readonly List<Image> _rowThumbnails = new();
+        private readonly bool _isAdmin;
         private Bitmap? _placeholderThumb;
         private int _selectedId = -1;
         private string _currentImagePath = "";
 
-        public MenuForm()
+        public MenuForm(bool isAdmin = false)
         {
             InitializeComponent();
+            _isAdmin = isAdmin;
         }
 
         protected override void OnLoad(EventArgs e)
@@ -37,6 +39,23 @@ namespace CafeManagement.Forms.Menu
             ShowPreviewImage("");
             LoadCategories();
             LoadData();
+            ApplyPermissions();
+        }
+
+        private void ApplyPermissions()
+        {
+            if (_isAdmin) return;
+
+            btnAdd.Enabled = false;
+            btnUpdate.Enabled = false;
+            btnDelete.Enabled = false;
+            btnChooseImage.Enabled = false;
+            btnRemoveImage.Enabled = false;
+            txtName.Enabled = false;
+            txtPrice.Enabled = false;
+            cbbCategory.Enabled = false;
+            chkAvailable.Enabled = false;
+            btnClear.Enabled = true;
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)
@@ -132,6 +151,8 @@ namespace CafeManagement.Forms.Menu
 
         private void btnChooseImage_Click(object sender, EventArgs e)
         {
+            if (!_isAdmin) return;
+
             using var ofd = new OpenFileDialog
             {
                 Title = "Chọn ảnh minh họa món ăn",
@@ -154,12 +175,15 @@ namespace CafeManagement.Forms.Menu
 
         private void btnRemoveImage_Click(object sender, EventArgs e)
         {
+            if (!_isAdmin) return;
+
             _currentImagePath = "";
             ShowPreviewImage("");
         }
 
         private void btnAdd_Click(object sender, EventArgs e)
         {
+            if (!_isAdmin) return;
             if (!ValidateInput()) return;
             if (_repo.ExistsByName(txtName.Text.Trim()))
             {
@@ -183,6 +207,7 @@ namespace CafeManagement.Forms.Menu
 
         private void btnUpdate_Click(object sender, EventArgs e)
         {
+            if (!_isAdmin) return;
             if (_selectedId == -1)
             {
                 ToastForm.Warning("Vui lòng chọn một món để cập nhật.");
@@ -195,6 +220,9 @@ namespace CafeManagement.Forms.Menu
                 return;
             }
 
+            string oldSavedImagePath = _repo.GetAll().FirstOrDefault(m => m.Id == _selectedId)?.ImagePath ?? "";
+            string newImagePath = _currentImagePath;
+
             _repo.Update(new MenuItem
             {
                 Id = _selectedId,
@@ -202,8 +230,16 @@ namespace CafeManagement.Forms.Menu
                 Price = long.Parse(txtPrice.Text.Trim()),
                 Category = cbbCategory.Text.Trim(),
                 IsAvailable = chkAvailable.Checked,
-                ImagePath = _currentImagePath,
+                ImagePath = newImagePath,
             });
+
+            if (!string.IsNullOrWhiteSpace(oldSavedImagePath)
+                && !string.Equals(oldSavedImagePath, newImagePath, StringComparison.OrdinalIgnoreCase)
+                && !_repo.GetAll().Any(m => string.Equals(m.ImagePath, oldSavedImagePath, StringComparison.OrdinalIgnoreCase)))
+            {
+                ImageHelper.DeleteMenuImageSafe(oldSavedImagePath);
+            }
+
             ToastForm.Success("Cập nhật món thành công!");
             LoadCategories();
             LoadData(txtSearch.Text.Trim());
@@ -212,6 +248,7 @@ namespace CafeManagement.Forms.Menu
 
         private void btnDelete_Click(object sender, EventArgs e)
         {
+            if (!_isAdmin) return;
             if (_selectedId == -1)
             {
                 ToastForm.Warning("Vui lòng chọn một món để xóa.");
@@ -225,7 +262,16 @@ namespace CafeManagement.Forms.Menu
             );
             if (confirm == DialogResult.Yes)
             {
+                string oldSavedImagePath = _repo.GetAll().FirstOrDefault(m => m.Id == _selectedId)?.ImagePath ?? "";
+
                 _repo.Delete(_selectedId);
+
+                if (!string.IsNullOrWhiteSpace(oldSavedImagePath)
+                    && !_repo.GetAll().Any(m => string.Equals(m.ImagePath, oldSavedImagePath, StringComparison.OrdinalIgnoreCase)))
+                {
+                    ImageHelper.DeleteMenuImageSafe(oldSavedImagePath);
+                }
+
                 ToastForm.Success("Xóa món thành công!");
                 LoadCategories();
                 LoadData(txtSearch.Text.Trim());

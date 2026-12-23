@@ -51,6 +51,7 @@ namespace CafeManagement.Data
                 CREATE TABLE IF NOT EXISTS Orders (
                     Id              INTEGER PRIMARY KEY AUTOINCREMENT,
                     TableId         INTEGER,
+                    TableName       TEXT    NOT NULL DEFAULT '',
                     UserId          INTEGER,
                     CreatedAt       TEXT    NOT NULL,
                     PaidAt          TEXT,
@@ -81,6 +82,7 @@ namespace CafeManagement.Data
             SeedDefaultUsers(connection);
             SeedDefaultTables(connection);
             SeedDefaultMenuItems(connection);
+            BackfillOrderTableNames(connection);
             MigratePlaintextPasswords(connection);
             SyncTableStatuses(connection);
         }
@@ -94,6 +96,7 @@ namespace CafeManagement.Data
 
             EnsureColumns(connection, "Orders", new[]
             {
+                ("TableName", "ALTER TABLE Orders ADD COLUMN TableName TEXT NOT NULL DEFAULT ''"),
                 ("UserId", "ALTER TABLE Orders ADD COLUMN UserId INTEGER"),
                 ("PaidAt", "ALTER TABLE Orders ADD COLUMN PaidAt TEXT"),
                 ("DiscountPercent", "ALTER TABLE Orders ADD COLUMN DiscountPercent INTEGER NOT NULL DEFAULT 0"),
@@ -126,6 +129,22 @@ namespace CafeManagement.Data
                 alter.CommandText = sql;
                 alter.ExecuteNonQuery();
             }
+        }
+
+        private static void BackfillOrderTableNames(SqliteConnection connection)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = @"
+                UPDATE Orders
+                SET TableName = COALESCE(
+                    (SELECT t.TableName FROM CafeTables t WHERE t.Id = Orders.TableId),
+                    ''
+                )
+                WHERE COALESCE(TRIM(TableName), '') = ''
+                  AND TableId IS NOT NULL
+                  AND EXISTS (SELECT 1 FROM CafeTables t WHERE t.Id = Orders.TableId);
+            ";
+            cmd.ExecuteNonQuery();
         }
 
         private static void MigratePlaintextPasswords(SqliteConnection connection)

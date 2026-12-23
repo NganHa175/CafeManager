@@ -28,6 +28,8 @@ namespace CafeManagement.Forms.Dashboard
             string roleDisplay = IsAdmin ? "Quản trị viên" : "Nhân viên";
             lblCurrentUser.Text = $"{roleDisplay}\n{_currentUserName}";
             btnUsers.Visible = IsAdmin;
+            btnTables.Visible = IsAdmin;
+            btnStatistics.Visible = IsAdmin;
         }
 
         protected override void OnLoad(EventArgs e)
@@ -35,7 +37,7 @@ namespace CafeManagement.Forms.Dashboard
             base.OnLoad(e);
             RefreshUserHeader();
             ToastForm.Success($"Xin chào, {_currentUserName}!");
-            NavigateTo("menu");
+            NavigateTo(IsAdmin ? "menu" : "orders");
         }
 
         private void ClearContent()
@@ -59,9 +61,9 @@ namespace CafeManagement.Forms.Dashboard
 
         private void NavigateTo(string section)
         {
-            if (section == "users" && !IsAdmin)
+            if ((section == "users" || section == "tables" || section == "statistics") && !IsAdmin)
             {
-                ToastForm.Warning("Chỉ Admin mới có quyền quản lý tài khoản!");
+                ToastForm.Warning("Chỉ Quản trị viên mới có quyền truy cập mục này!");
                 return;
             }
 
@@ -70,7 +72,7 @@ namespace CafeManagement.Forms.Dashboard
             switch (section)
             {
                 case "menu":
-                    ShowChildForm(new CafeManagement.Forms.Menu.MenuForm(), btnMenu);
+                    ShowChildForm(new CafeManagement.Forms.Menu.MenuForm(IsAdmin), btnMenu);
                     break;
 
                 case "tables":
@@ -78,7 +80,7 @@ namespace CafeManagement.Forms.Dashboard
                     break;
 
                 case "orders":
-                    ShowChildForm(new CafeManagement.Forms.Orders.OrderForm(_currentUserId, _currentUserName), btnOrders);
+                    ShowChildForm(new CafeManagement.Forms.Orders.OrderForm(_currentUserId, _currentUserName, IsAdmin), btnOrders);
                     break;
 
                 case "statistics":
@@ -95,7 +97,7 @@ namespace CafeManagement.Forms.Dashboard
                             _currentUserRole = role;
                             RefreshUserHeader();
                             if (!IsAdmin)
-                                NavigateTo("menu");
+                                NavigateTo("orders");
                         }), btnUsers);
                     break;
             }

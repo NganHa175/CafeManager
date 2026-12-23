@@ -45,6 +45,35 @@ namespace CafeManagement.Helpers
         }
 
         /// <summary>
+        /// Xóa an toàn file ảnh món cũ (chỉ xóa nếu nằm trong thư mục MenuImagesFolder).
+        /// </summary>
+        public static void DeleteMenuImageSafe(string? storedPath)
+        {
+            if (string.IsNullOrWhiteSpace(storedPath)) return;
+
+            try
+            {
+                string fullPath = Path.IsPathRooted(storedPath)
+                    ? Path.GetFullPath(storedPath)
+                    : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, storedPath));
+
+                string baseFolder = Path.GetFullPath(MenuImagesFolder)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                    + Path.DirectorySeparatorChar;
+
+                if (!fullPath.StartsWith(baseFolder, StringComparison.OrdinalIgnoreCase))
+                    return;
+
+                if (File.Exists(fullPath))
+                    File.Delete(fullPath);
+            }
+            catch
+            {
+                // Bỏ qua lỗi I/O khi dọn ảnh cũ để không làm gián đoạn nghiệp vụ chính
+            }
+        }
+
+        /// <summary>
         /// Thay ảnh mới cho PictureBox và giải phóng ảnh cũ để tránh rò rỉ tài nguyên GDI+.
         /// </summary>
         public static void SetPictureBoxImage(PictureBox pictureBox, Image? newImage)
