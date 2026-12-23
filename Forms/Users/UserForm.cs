@@ -47,7 +47,7 @@ namespace CafeManagement.Forms.Users
             AccountNameTB.Enabled = enabled;
             PasswordTB.Enabled = enabled;
             UsernameDisplayTB.Enabled = enabled;
-            UsernameCB.Enabled = enabled;
+            cbbRole.Enabled = enabled;
             AddButton.Enabled = enabled;
             ChangeButton.Enabled = enabled;
             ChangePasswordButton.Enabled = enabled;
@@ -96,11 +96,11 @@ namespace CafeManagement.Forms.Users
 
         private void LoadRoleComboBox()
         {
-            UsernameCB.DropDownStyle = ComboBoxStyle.DropDownList; // chỉ cho chọn, không cho gõ tay
-            UsernameCB.Items.Clear();
-            UsernameCB.Items.Add(RoleAdmin);
-            UsernameCB.Items.Add(RoleStaff);
-            UsernameCB.SelectedIndex = 0;
+            cbbRole.DropDownStyle = ComboBoxStyle.DropDownList; // chỉ cho chọn, không cho gõ tay
+            cbbRole.Items.Clear();
+            cbbRole.Items.Add(RoleAdmin);
+            cbbRole.Items.Add(RoleStaff);
+            cbbRole.SelectedIndex = 0;
         }
 
         // ===================== CHỌN DÒNG TRÊN BẢNG =====================
@@ -123,7 +123,7 @@ namespace CafeManagement.Forms.Users
                 AccountNameTB.Text = selectedUser.Username;
                 PasswordTB.Text = "";
                 UsernameDisplayTB.Text = selectedUser.FullName;
-                UsernameCB.SelectedItem = selectedUser.Role;
+                cbbRole.SelectedItem = selectedUser.Role;
             }
             else
             {
@@ -172,7 +172,7 @@ namespace CafeManagement.Forms.Users
                 return;
             }
 
-            string newRole = UsernameCB.SelectedItem?.ToString() ?? RoleStaff;
+            string newRole = cbbRole.SelectedItem?.ToString() ?? RoleStaff;
             if (string.Equals(_selectedUserRole, RoleAdmin, StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(newRole, RoleAdmin, StringComparison.OrdinalIgnoreCase)
                 && _userRepository.CountAdmins() <= 1)
@@ -263,7 +263,7 @@ namespace CafeManagement.Forms.Users
                 Username = AccountNameTB.Text.Trim(),
                 Password = PasswordTB.Text,
                 FullName = UsernameDisplayTB.Text.Trim(),
-                Role = UsernameCB.SelectedItem?.ToString() ?? RoleStaff
+                Role = cbbRole.SelectedItem?.ToString() ?? RoleStaff
             };
         }
 
@@ -281,19 +281,7 @@ namespace CafeManagement.Forms.Users
             AccountNameTB.Text = "";
             PasswordTB.Text = "";
             UsernameDisplayTB.Text = "";
-            UsernameCB.SelectedIndex = 0;
+            cbbRole.SelectedIndex = 0;
         }
-
-        // Giữ nguyên các hàm sự kiện trống tránh lỗi liên kết Designer
-        private void AccountLabel_Click(object sender, EventArgs e) { }
-        private void PasswordLabel_Click(object sender, EventArgs e) { }
-        private void UsernameDisplayLabel_Click(object sender, EventArgs e) { }
-        private void AuthorityLabel_Click(object sender, EventArgs e) { }
-        private void AccountNameTB_TextChanged(object sender, EventArgs e) { }
-        private void PasswordTB_TextChanged(object sender, EventArgs e) { }
-        private void UsernameDisplayTB_TextChanged(object sender, EventArgs e) { }
-        private void UsernameCB_SelectedIndexChanged(object sender, EventArgs e) { }
-        private void CoffeeLabel_Click(object sender, EventArgs e) { }
-        private void UserData_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
     }
 }

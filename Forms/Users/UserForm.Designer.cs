@@ -47,8 +47,7 @@ namespace CafeManagement.Forms.Users
             AccountNameTB = new TextBox();
             PasswordTB = new TextBox();
             UsernameDisplayTB = new TextBox();
-            UsernameCB = new ComboBox();
-            CoffeeLabel = new Label();
+            cbbRole = new ComboBox();
             AddButton = new Button();
             DeleteButton = new Button();
             ChangeButton = new Button();
@@ -134,7 +133,6 @@ namespace CafeManagement.Forms.Users
             UserData.Size = new Size(512, 556);
             UserData.TabIndex = 11;
             UserData.CellClick += UserData_CellClick;
-            UserData.CellContentClick += UserData_CellContentClick;
             UserData.CellFormatting += UserData_CellFormatting;
             // 
             // Id
@@ -185,13 +183,12 @@ namespace CafeManagement.Forms.Users
             // pnlRight
             // 
             pnlRight.BackColor = Color.FromArgb(245, 240, 235);
-            pnlRight.Controls.Add(CoffeeLabel);
             pnlRight.Controls.Add(ChangePasswordButton);
             pnlRight.Controls.Add(ChangeButton);
             pnlRight.Controls.Add(DeleteButton);
             pnlRight.Controls.Add(AddButton);
             pnlRight.Controls.Add(AuthorityLabel);
-            pnlRight.Controls.Add(UsernameCB);
+            pnlRight.Controls.Add(cbbRole);
             pnlRight.Controls.Add(UsernameDisplayTB);
             pnlRight.Controls.Add(PasswordTB);
             pnlRight.Controls.Add(AccountNameTB);
@@ -214,7 +211,6 @@ namespace CafeManagement.Forms.Users
             AccountLabel.Size = new Size(92, 23);
             AccountLabel.TabIndex = 0;
             AccountLabel.Text = "Username";
-            AccountLabel.Click += AccountLabel_Click;
             // 
             // PasswordLabel
             // 
@@ -226,7 +222,6 @@ namespace CafeManagement.Forms.Users
             PasswordLabel.Size = new Size(86, 23);
             PasswordLabel.TabIndex = 1;
             PasswordLabel.Text = "Password";
-            PasswordLabel.Click += PasswordLabel_Click;
             // 
             // UsernameDisplayLabel
             // 
@@ -238,7 +233,6 @@ namespace CafeManagement.Forms.Users
             UsernameDisplayLabel.Size = new Size(88, 23);
             UsernameDisplayLabel.TabIndex = 2;
             UsernameDisplayLabel.Text = "FullName";
-            UsernameDisplayLabel.Click += UsernameDisplayLabel_Click;
             // 
             // AuthorityLabel
             // 
@@ -250,7 +244,6 @@ namespace CafeManagement.Forms.Users
             AuthorityLabel.Size = new Size(46, 23);
             AuthorityLabel.TabIndex = 12;
             AuthorityLabel.Text = "Role";
-            AuthorityLabel.Click += AuthorityLabel_Click;
             // 
             // AccountNameTB
             // 
@@ -261,7 +254,6 @@ namespace CafeManagement.Forms.Users
             AccountNameTB.Name = "AccountNameTB";
             AccountNameTB.Size = new Size(228, 30);
             AccountNameTB.TabIndex = 3;
-            AccountNameTB.TextChanged += AccountNameTB_TextChanged;
             // 
             // PasswordTB
             // 
@@ -274,7 +266,6 @@ namespace CafeManagement.Forms.Users
             PasswordTB.PlaceholderText = "Để trống nếu giữ mật khẩu cũ";
             PasswordTB.Size = new Size(228, 30);
             PasswordTB.TabIndex = 4;
-            PasswordTB.TextChanged += PasswordTB_TextChanged;
             // 
             // UsernameDisplayTB
             // 
@@ -285,31 +276,17 @@ namespace CafeManagement.Forms.Users
             UsernameDisplayTB.Name = "UsernameDisplayTB";
             UsernameDisplayTB.Size = new Size(228, 30);
             UsernameDisplayTB.TabIndex = 5;
-            UsernameDisplayTB.TextChanged += UsernameDisplayTB_TextChanged;
             // 
-            // UsernameCB
+            // cbbRole
             // 
-            UsernameCB.BackColor = Color.White;
-            UsernameCB.DropDownStyle = ComboBoxStyle.DropDownList;
-            UsernameCB.Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            UsernameCB.FormattingEnabled = true;
-            UsernameCB.Location = new Point(124, 169);
-            UsernameCB.Name = "UsernameCB";
-            UsernameCB.Size = new Size(228, 31);
-            UsernameCB.TabIndex = 6;
-            UsernameCB.SelectedIndexChanged += UsernameCB_SelectedIndexChanged;
-            // 
-            // CoffeeLabel
-            // 
-            CoffeeLabel.Font = new Font("Freestyle Script", 40F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            CoffeeLabel.ForeColor = Color.FromArgb(101, 67, 33);
-            CoffeeLabel.Location = new Point(16, 224);
-            CoffeeLabel.Name = "CoffeeLabel";
-            CoffeeLabel.Size = new Size(336, 92);
-            CoffeeLabel.TabIndex = 13;
-            CoffeeLabel.Text = "- Coffee☕-";
-            CoffeeLabel.TextAlign = ContentAlignment.MiddleCenter;
-            CoffeeLabel.Click += CoffeeLabel_Click;
+            cbbRole.BackColor = Color.White;
+            cbbRole.DropDownStyle = ComboBoxStyle.DropDownList;
+            cbbRole.Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            cbbRole.FormattingEnabled = true;
+            cbbRole.Location = new Point(124, 169);
+            cbbRole.Name = "cbbRole";
+            cbbRole.Size = new Size(228, 31);
+            cbbRole.TabIndex = 6;
             // 
             // AddButton
             // 
@@ -408,14 +385,13 @@ namespace CafeManagement.Forms.Users
         private TextBox AccountNameTB;
         private TextBox PasswordTB;
         private TextBox UsernameDisplayTB;
-        private ComboBox UsernameCB;
+        private ComboBox cbbRole;
         private Button AddButton;
         private Button DeleteButton;
         private Button ChangeButton;
         private Button ChangePasswordButton;
         private DataGridView UserData;
         private Label AuthorityLabel;
-        private Label CoffeeLabel;
         private DataGridViewTextBoxColumn Id;
         private DataGridViewTextBoxColumn Username;
         private DataGridViewTextBoxColumn Password;
