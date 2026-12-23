@@ -2,6 +2,7 @@ using System;
 using System.Windows.Forms;
 using CafeManagement.Models;
 using CafeManagement.Repositories;
+using CafeManagement.Helpers;
 
 namespace CafeManagement.Forms.Users
 {
@@ -57,13 +58,13 @@ namespace CafeManagement.Forms.Users
         // ===================== HÀM TIỆN ÍCH HIỂN THỊ THÔNG BÁO =====================
 
         private static void ShowInfo(string message) =>
-            MessageBox.Show(message, "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            ToastForm.Success(message);
 
         private static void ShowWarning(string message) =>
-            MessageBox.Show(message, "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            ToastForm.Warning(message);
 
         private static void ShowError(string message) =>
-            MessageBox.Show(message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            ToastForm.Error(message);
 
         // ===================== PHÂN QUYỀN =====================
 
@@ -86,7 +87,9 @@ namespace CafeManagement.Forms.Users
                 var users = _userRepository.GetAllUsers();
                 UserData.DataSource = users;
                 UserData.ClearSelection();
-                lblUserCount.Text = $"{users.Count} users";
+                int adminCount = users.Count(u => u.Role == "Admin");
+                int staffCount = users.Count(u => u.Role != "Admin");
+                lblUserCount.Text = $"{users.Count} tài khoản ({adminCount} Quản trị, {staffCount} Nhân viên)";
             }
             catch (Exception ex)
             {
