@@ -5,18 +5,27 @@ namespace CafeManagement.Forms.Orders
 {
     public class CheckoutDialog : Form
     {
-        private readonly long _totalAmount;
+        private readonly long _subtotal;
+        private readonly NumericUpDown _nudDiscount;
+        private readonly Label _lblDiscountValue;
+        private readonly Label _lblFinalTotalValue;
+        private readonly ComboBox _cbbPaymentMethod;
         private readonly TextBox _txtCashGiven;
+        private readonly FlowLayoutPanel _flpQuickCash;
         private readonly Label _lblChangeValue;
         private readonly CheckBox _chkPrintReceipt;
         private readonly Button _btnConfirm;
 
+        public int DiscountPercent => (int)_nudDiscount.Value;
+        public long DiscountAmount => (long)Math.Round(_subtotal * (DiscountPercent / 100.0), MidpointRounding.AwayFromZero);
+        public long FinalTotal => Math.Max(0, _subtotal - DiscountAmount);
         public long CashGiven { get; private set; }
+        public string PaymentMethod => _cbbPaymentMethod.SelectedIndex == 1 ? "Transfer" : "Cash";
         public bool PrintReceipt => _chkPrintReceipt.Checked;
 
         public CheckoutDialog(string tableName, int orderId, List<OrderItem> items, long totalAmount)
         {
-            _totalAmount = totalAmount;
+            _subtotal = totalAmount;
             CashGiven = totalAmount;
 
             this.Text = "Xác nhận thanh toán";
@@ -24,7 +33,7 @@ namespace CafeManagement.Forms.Orders
             this.MaximizeBox = false;
             this.MinimizeBox = false;
             this.StartPosition = FormStartPosition.CenterParent;
-            this.ClientSize = new Size(500, 595);
+            this.ClientSize = new Size(520, 700);
             this.BackColor = Theme.Cream;
             this.Padding = new Padding(22, 18, 22, 18);
 
@@ -74,8 +83,8 @@ namespace CafeManagement.Forms.Orders
             dgvSummary.Columns.Add("Name", "Món");
             dgvSummary.Columns.Add("Qty", "SL");
             dgvSummary.Columns.Add("Sub", "Thành tiền");
-            dgvSummary.Columns["Name"].FillWeight = 52;
-            dgvSummary.Columns["Qty"].FillWeight = 16;
+            dgvSummary.Columns["Name"].FillWeight = 54;
+            dgvSummary.Columns["Qty"].FillWeight = 14;
             dgvSummary.Columns["Sub"].FillWeight = 32;
 
             dgvSummary.Columns["Qty"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
@@ -98,8 +107,11 @@ namespace CafeManagement.Forms.Orders
 
             foreach (var item in items)
             {
+                string displayName = string.IsNullOrWhiteSpace(item.Note)
+                    ? item.MenuItemName
+                    : $"{item.MenuItemName} ({item.Note})";
                 dgvSummary.Rows.Add(
-                    item.MenuItemName,
+                    displayName,
                     item.Quantity,
                     $"{item.Subtotal:N0} ₫"
                 );
@@ -116,12 +128,76 @@ namespace CafeManagement.Forms.Orders
             var pnlCalc = new Panel
             {
                 Dock = DockStyle.Bottom,
-                Height = 264,
+                Height = 376,
                 BackColor = Theme.Cream,
-                Padding = new Padding(0, 12, 0, 0),
+                Padding = new Padding(0, 10, 0, 0),
             };
 
-            var pnlTotalRow = new Panel { Dock = DockStyle.Top, Height = 36 };
+            // Tạm tính
+            var pnlSubtotalRow = new Panel { Dock = DockStyle.Top, Height = 30 };
+            pnlSubtotalRow.Controls.Add(new Label
+            {
+                Text = "Tạm tính:",
+                Font = Theme.MakeFont(9.5f),
+                ForeColor = Theme.TextMuted,
+                Dock = DockStyle.Left,
+                AutoSize = true,
+                TextAlign = ContentAlignment.MiddleLeft,
+            });
+            pnlSubtotalRow.Controls.Add(new Label
+            {
+                Text = $"{_subtotal:N0} ₫",
+                Font = Theme.MakeFont(10f, FontStyle.Bold),
+                ForeColor = Theme.TextDark,
+                Dock = DockStyle.Right,
+                AutoSize = true,
+                TextAlign = ContentAlignment.MiddleRight,
+            });
+
+            // Giảm giá (%)
+            var pnlDiscountRow = new Panel { Dock = DockStyle.Top, Height = 38, Padding = new Padding(0, 4, 0, 0) };
+            pnlDiscountRow.Controls.Add(new Label
+            {
+                Text = "Giảm giá (%):",
+                Font = Theme.MakeFont(9.5f),
+                ForeColor = Theme.TextMuted,
+                Dock = DockStyle.Left,
+                AutoSize = true,
+                TextAlign = ContentAlignment.MiddleLeft,
+            });
+
+            var pnlDiscountRight = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Right,
+                AutoSize = true,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+            };
+            _nudDiscount = new NumericUpDown
+            {
+                Minimum = 0,
+                Maximum = 100,
+                Value = 0,
+                Width = 66,
+                Font = Theme.MakeFont(10f),
+                TextAlign = HorizontalAlignment.Center,
+                Margin = new Padding(0, 2, 10, 0),
+            };
+            _lblDiscountValue = new Label
+            {
+                Text = "-0 ₫",
+                Font = Theme.MakeFont(9.5f, FontStyle.Bold),
+                ForeColor = Theme.Danger,
+                AutoSize = true,
+                Margin = new Padding(0, 6, 0, 0),
+            };
+            _nudDiscount.ValueChanged += (_, _) => OnDiscountChanged();
+            pnlDiscountRight.Controls.Add(_nudDiscount);
+            pnlDiscountRight.Controls.Add(_lblDiscountValue);
+            pnlDiscountRow.Controls.Add(pnlDiscountRight);
+
+            // Tổng thanh toán (sau giảm giá)
+            var pnlTotalRow = new Panel { Dock = DockStyle.Top, Height = 36, Padding = new Padding(0, 2, 0, 0) };
             pnlTotalRow.Controls.Add(new Label
             {
                 Text = "Tổng thanh toán:",
@@ -131,15 +207,41 @@ namespace CafeManagement.Forms.Orders
                 AutoSize = true,
                 TextAlign = ContentAlignment.MiddleLeft,
             });
-            pnlTotalRow.Controls.Add(new Label
+            _lblFinalTotalValue = new Label
             {
-                Text = $"{_totalAmount:N0} ₫",
+                Text = $"{_subtotal:N0} ₫",
                 Font = Theme.MakeFont(13, FontStyle.Bold),
                 ForeColor = Theme.CaramelDark,
                 Dock = DockStyle.Right,
                 AutoSize = true,
                 TextAlign = ContentAlignment.MiddleRight,
+            };
+            pnlTotalRow.Controls.Add(_lblFinalTotalValue);
+
+            var pnlMethodRow = new Panel { Dock = DockStyle.Top, Height = 40, Padding = new Padding(0, 6, 0, 0) };
+            pnlMethodRow.Controls.Add(new Label
+            {
+                Text = "Phương thức:",
+                Font = Theme.MakeFont(9.5f),
+                ForeColor = Theme.TextMuted,
+                Dock = DockStyle.Left,
+                AutoSize = true,
+                TextAlign = ContentAlignment.MiddleLeft,
             });
+            _cbbPaymentMethod = new ComboBox
+            {
+                Font = Theme.MakeFont(10f),
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                ForeColor = Theme.TextDark,
+                Dock = DockStyle.Right,
+                Width = 185,
+            };
+            _cbbPaymentMethod.Items.AddRange(new object[] { "Tiền mặt", "Chuyển khoản" });
+            _cbbPaymentMethod.SelectedIndex = 0;
+            _cbbPaymentMethod.SelectedIndexChanged += (_, _) => UpdatePaymentMethodUI();
+            pnlMethodRow.Controls.Add(_cbbPaymentMethod);
 
             var pnlCashRow = new Panel { Dock = DockStyle.Top, Height = 40, Padding = new Padding(0, 6, 0, 0) };
             pnlCashRow.Controls.Add(new Label
@@ -158,12 +260,12 @@ namespace CafeManagement.Forms.Orders
                 Dock = DockStyle.Right,
                 Width = 185,
                 TextAlign = HorizontalAlignment.Right,
-                Text = _totalAmount.ToString(),
+                Text = _subtotal.ToString(),
             };
             _txtCashGiven.TextChanged += (_, _) => UpdateChange();
             pnlCashRow.Controls.Add(_txtCashGiven);
 
-            var flpQuickCash = new FlowLayoutPanel
+            _flpQuickCash = new FlowLayoutPanel
             {
                 Dock = DockStyle.Top,
                 Height = 42,
@@ -172,7 +274,7 @@ namespace CafeManagement.Forms.Orders
                 Padding = new Padding(0, 6, 0, 0),
             };
 
-            void AddQuickBtn(string label, long amount)
+            void AddQuickBtn(string label, Func<long> getAmount)
             {
                 var b = new Button
                 {
@@ -184,15 +286,15 @@ namespace CafeManagement.Forms.Orders
                 };
                 Theme.Outline(b, Theme.TextMuted);
                 b.Font = Theme.MakeFont(8.5f, FontStyle.Bold);
-                b.Click += (_, _) => _txtCashGiven.Text = amount.ToString();
-                flpQuickCash.Controls.Add(b);
+                b.Click += (_, _) => _txtCashGiven.Text = getAmount().ToString();
+                _flpQuickCash.Controls.Add(b);
             }
 
-            AddQuickBtn("500k", 500_000);
-            AddQuickBtn("200k", 200_000);
-            AddQuickBtn("100k", 100_000);
-            AddQuickBtn("50k", 50_000);
-            AddQuickBtn("Vừa đủ", _totalAmount);
+            AddQuickBtn("500k", () => 500_000);
+            AddQuickBtn("200k", () => 200_000);
+            AddQuickBtn("100k", () => 100_000);
+            AddQuickBtn("50k", () => 50_000);
+            AddQuickBtn("Vừa đủ", () => FinalTotal);
 
             var pnlChangeRow = new Panel { Dock = DockStyle.Top, Height = 36, Padding = new Padding(0, 4, 0, 0) };
             pnlChangeRow.Controls.Add(new Label
@@ -252,9 +354,12 @@ namespace CafeManagement.Forms.Orders
             pnlCalc.Controls.Add(pnlButtons);
             pnlCalc.Controls.Add(pnlPrintRow);
             pnlCalc.Controls.Add(pnlChangeRow);
-            pnlCalc.Controls.Add(flpQuickCash);
+            pnlCalc.Controls.Add(_flpQuickCash);
             pnlCalc.Controls.Add(pnlCashRow);
+            pnlCalc.Controls.Add(pnlMethodRow);
             pnlCalc.Controls.Add(pnlTotalRow);
+            pnlCalc.Controls.Add(pnlDiscountRow);
+            pnlCalc.Controls.Add(pnlSubtotalRow);
 
             var pnlTopSpacer = new Panel { Dock = DockStyle.Top, Height = 8 };
 
@@ -276,12 +381,42 @@ namespace CafeManagement.Forms.Orders
             UpdateChange();
         }
 
+        private void OnDiscountChanged()
+        {
+            _lblDiscountValue.Text = $"-{DiscountAmount:N0} ₫";
+            _lblFinalTotalValue.Text = $"{FinalTotal:N0} ₫";
+            _txtCashGiven.Text = FinalTotal.ToString();
+            UpdateChange();
+        }
+
+        private void UpdatePaymentMethodUI()
+        {
+            bool isTransfer = PaymentMethod == "Transfer";
+            _txtCashGiven.Enabled = !isTransfer;
+            _flpQuickCash.Enabled = !isTransfer;
+            if (isTransfer)
+            {
+                _txtCashGiven.Text = FinalTotal.ToString();
+                _lblChangeValue.Text = "0 ₫ (Chuyển khoản)";
+                _lblChangeValue.ForeColor = Theme.Success;
+            }
+            else
+            {
+                UpdateChange();
+            }
+        }
+
         private bool TryParseCash(out long cash)
         {
+            if (PaymentMethod == "Transfer")
+            {
+                cash = FinalTotal;
+                return true;
+            }
             string raw = _txtCashGiven.Text.Replace(",", "").Replace(".", "").Replace(" ", "").Trim();
             if (string.IsNullOrEmpty(raw))
             {
-                cash = _totalAmount;
+                cash = FinalTotal;
                 return true;
             }
             return long.TryParse(raw, out cash) && cash >= 0;
@@ -289,6 +424,12 @@ namespace CafeManagement.Forms.Orders
 
         private void UpdateChange()
         {
+            if (PaymentMethod == "Transfer")
+            {
+                _lblChangeValue.Text = "0 ₫ (Chuyển khoản)";
+                _lblChangeValue.ForeColor = Theme.Success;
+                return;
+            }
             if (!TryParseCash(out long cash))
             {
                 _lblChangeValue.Text = "Số tiền không hợp lệ";
@@ -296,7 +437,7 @@ namespace CafeManagement.Forms.Orders
                 return;
             }
 
-            long diff = cash - _totalAmount;
+            long diff = cash - FinalTotal;
             if (diff >= 0)
             {
                 _lblChangeValue.Text = $"{diff:N0} ₫";
@@ -318,7 +459,7 @@ namespace CafeManagement.Forms.Orders
                 return;
             }
 
-            if (cash < _totalAmount)
+            if (cash < FinalTotal)
             {
                 ToastForm.Warning("Tiền khách đưa chưa đủ để thanh toán.");
                 _txtCashGiven.Focus();

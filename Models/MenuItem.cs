@@ -1,4 +1,4 @@
-﻿namespace CafeManagement.Models
+namespace CafeManagement.Models
 {
     public class MenuItem
     {
@@ -7,5 +7,6 @@
         public long Price { get; set; }
         public string Category { get; set; } = "";
         public bool IsAvailable { get; set; } = true;
+        public string ImagePath { get; set; } = "";
     }
 }

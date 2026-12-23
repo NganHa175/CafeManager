@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data;
 using Microsoft.Data.Sqlite;
 using CafeManagement.Data;
@@ -20,12 +20,12 @@ namespace CafeManagement.Repositories
                             o.Id AS [Mã Đơn], 
                             COALESCE(t.TableName, 'Bàn #' || o.TableId) AS [Tên Bàn], 
                             o.TotalAmount AS [Tổng Tiền], 
-                            o.CreatedAt AS [Ngày Thanh Toán]
+                            COALESCE(o.PaidAt, o.CreatedAt) AS [Ngày Thanh Toán]
                         FROM Orders o
                         LEFT JOIN CafeTables t ON o.TableId = t.Id
                         WHERE o.Status = 'Paid'
-                        AND date(o.CreatedAt) BETWEEN date($from) AND date($to)
-                        ORDER BY o.CreatedAt DESC";
+                        AND date(COALESCE(o.PaidAt, o.CreatedAt)) BETWEEN date($from) AND date($to)
+                        ORDER BY COALESCE(o.PaidAt, o.CreatedAt) DESC";
 
                     cmd.Parameters.AddWithValue("$from", fromDate.ToString("yyyy-MM-dd"));
                     cmd.Parameters.AddWithValue("$to", toDate.ToString("yyyy-MM-dd"));
@@ -80,7 +80,7 @@ namespace CafeManagement.Repositories
                         FROM OrderItems oi
                         JOIN Orders o ON oi.OrderId = o.Id
                         WHERE o.Status = 'Paid'
-                          AND date(o.CreatedAt) BETWEEN date($from) AND date($to)
+                          AND date(COALESCE(o.PaidAt, o.CreatedAt)) BETWEEN date($from) AND date($to)
                         GROUP BY oi.MenuItemName
                         ORDER BY SUM(oi.Quantity) DESC
                         LIMIT $limit";
@@ -107,12 +107,12 @@ namespace CafeManagement.Repositories
                 using (var cmd = connection.CreateCommand())
                 {
                     cmd.CommandText = @"
-                        SELECT date(CreatedAt) AS [Ngay], SUM(TotalAmount) AS [DoanhThu]
+                        SELECT date(COALESCE(PaidAt, CreatedAt)) AS [Ngay], SUM(TotalAmount) AS [DoanhThu]
                         FROM Orders
                         WHERE Status = 'Paid'
-                          AND date(CreatedAt) BETWEEN date($from) AND date($to)
-                        GROUP BY date(CreatedAt)
-                        ORDER BY date(CreatedAt) ASC";
+                          AND date(COALESCE(PaidAt, CreatedAt)) BETWEEN date($from) AND date($to)
+                        GROUP BY date(COALESCE(PaidAt, CreatedAt))
+                        ORDER BY date(COALESCE(PaidAt, CreatedAt)) ASC";
 
                     cmd.Parameters.AddWithValue("$from", fromDate.ToString("yyyy-MM-dd"));
                     cmd.Parameters.AddWithValue("$to", toDate.ToString("yyyy-MM-dd"));

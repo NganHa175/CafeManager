@@ -12,12 +12,20 @@ namespace CafeManagement.Helpers
             DateTime paidAt,
             List<OrderItem> items,
             long totalAmount,
-            long? cashGiven = null)
+            long? cashGiven = null,
+            string paymentMethod = "Cash",
+            string? cashierName = null,
+            int discountPercent = 0,
+            long discountAmount = 0)
         {
             try
             {
-                int baseHeight = cashGiven.HasValue ? 310 : 265;
-                int dynamicHeight = Math.Max(340, baseHeight + items.Count * 28);
+                int noteRows = items.Count(i => !string.IsNullOrWhiteSpace(i.Note));
+                int extraHeight = (cashGiven.HasValue && paymentMethod == "Cash" ? 45 : 0)
+                    + (string.IsNullOrWhiteSpace(cashierName) ? 0 : 18)
+                    + (discountAmount > 0 ? 40 : 0)
+                    + noteRows * 16;
+                int dynamicHeight = Math.Max(360, 290 + extraHeight + items.Count * 28);
 
                 using var doc = new PrintDocument();
                 doc.DocumentName = $"HoaDon_{orderId}";
@@ -27,7 +35,7 @@ namespace CafeManagement.Helpers
                 doc.PrintPage += (_, e) =>
                 {
                     if (e.Graphics == null) return;
-                    DrawReceipt(e.Graphics, e.PageBounds.Width, orderId, tableName, paidAt, items, totalAmount, cashGiven);
+                    DrawReceipt(e.Graphics, e.PageBounds.Width, orderId, tableName, paidAt, items, totalAmount, cashGiven, paymentMethod, cashierName, discountPercent, discountAmount);
                     e.HasMorePages = false;
                 };
 
@@ -61,7 +69,11 @@ namespace CafeManagement.Helpers
             DateTime paidAt,
             List<OrderItem> items,
             long totalAmount,
-            long? cashGiven)
+            long? cashGiven,
+            string paymentMethod,
+            string? cashierName,
+            int discountPercent,
+            long discountAmount)
         {
             float margin = 16f;
             float contentW = pageWidth - margin * 2;
@@ -113,6 +125,11 @@ namespace CafeManagement.Helpers
             y += 18;
             g.DrawString($"Bàn: {tableName}", bodyFont, darkBrush, margin, y);
             y += 18;
+            if (!string.IsNullOrWhiteSpace(cashierName))
+            {
+                g.DrawString($"Thu ngân: {cashierName}", bodyFont, darkBrush, margin, y);
+                y += 18;
+            }
 
             DrawDivider();
 
@@ -137,17 +154,47 @@ namespace CafeManagement.Helpers
                 g.DrawString($"{item.Subtotal:N0}", bodyFont, darkBrush,
                     new RectangleF(colSubX, y, colSubW, 18), sfRight);
                 y += 20;
+
+                if (!string.IsNullOrWhiteSpace(item.Note))
+                {
+                    g.DrawString($"  ↳ {item.Note}", italicFont, mutedBrush,
+                        new RectangleF(margin, y - 2, contentW, 16), sfLeftClip);
+                    y += 16;
+                }
             }
 
             DrawDivider();
 
             // Totals
+            if (discountAmount > 0)
+            {
+                long subtotal = totalAmount + discountAmount;
+                g.DrawString("Tạm tính:", bodyFont, mutedBrush, margin, y);
+                g.DrawString($"{subtotal:N0} ₫", bodyFont, darkBrush,
+                    new RectangleF(margin, y, contentW, 18), sfRight);
+                y += 18;
+
+                string discountLabel = discountPercent > 0 ? $"Giảm giá ({discountPercent}%):" : "Giảm giá:";
+                g.DrawString(discountLabel, bodyFont, mutedBrush, margin, y);
+                g.DrawString($"-{discountAmount:N0} ₫", bodyFont, darkBrush,
+                    new RectangleF(margin, y, contentW, 18), sfRight);
+                y += 20;
+            }
+
             g.DrawString("TỔNG CỘNG:", totalFont, darkBrush, margin, y);
             g.DrawString($"{totalAmount:N0} ₫", totalFont, accentBrush,
                 new RectangleF(margin, y, contentW, 22), sfRight);
             y += 24;
 
-            if (cashGiven.HasValue)
+            string methodLabel = string.Equals(paymentMethod, "Transfer", StringComparison.OrdinalIgnoreCase)
+                ? "Chuyển khoản"
+                : "Tiền mặt";
+            g.DrawString("Phương thức:", bodyFont, mutedBrush, margin, y);
+            g.DrawString(methodLabel, bodyFont, darkBrush,
+                new RectangleF(margin, y, contentW, 18), sfRight);
+            y += 18;
+
+            if (cashGiven.HasValue && !string.Equals(paymentMethod, "Transfer", StringComparison.OrdinalIgnoreCase))
             {
                 long change = Math.Max(0, cashGiven.Value - totalAmount);
                 g.DrawString("Tiền khách đưa:", bodyFont, mutedBrush, margin, y);

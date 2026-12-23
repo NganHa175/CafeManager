@@ -11,6 +11,10 @@ namespace CafeManagement.Forms.Dashboard
         private bool IsAdmin => string.Equals(_currentUserRole, "Admin", StringComparison.OrdinalIgnoreCase);
         public bool IsLogout { get; private set; }
 
+        public MainForm() : this("", "Staff", 0)
+        {
+        }
+
         public MainForm(string fullName, string role, int userId = 0)
         {
             InitializeComponent();
@@ -21,7 +25,8 @@ namespace CafeManagement.Forms.Dashboard
 
         private void RefreshUserHeader()
         {
-            lblCurrentUser.Text = $"{_currentUserRole}\n{_currentUserName}";
+            string roleDisplay = IsAdmin ? "Quản trị viên" : "Nhân viên";
+            lblCurrentUser.Text = $"{roleDisplay}\n{_currentUserName}";
             btnUsers.Visible = IsAdmin;
         }
 
@@ -29,7 +34,7 @@ namespace CafeManagement.Forms.Dashboard
         {
             base.OnLoad(e);
             RefreshUserHeader();
-            ToastForm.Success($"Welcome, {_currentUserName}!");
+            ToastForm.Success($"Xin chào, {_currentUserName}!");
             NavigateTo("menu");
         }
 
@@ -73,7 +78,7 @@ namespace CafeManagement.Forms.Dashboard
                     break;
 
                 case "orders":
-                    ShowChildForm(new CafeManagement.Forms.Orders.OrderForm(), btnOrders);
+                    ShowChildForm(new CafeManagement.Forms.Orders.OrderForm(_currentUserId, _currentUserName), btnOrders);
                     break;
 
                 case "statistics":
@@ -112,11 +117,26 @@ namespace CafeManagement.Forms.Dashboard
             activeBtn.Invalidate();
         }
 
-        private void btnLogout_Click(object sender, EventArgs e)
+        private void btnMenu_Click(object? sender, EventArgs e) => NavigateTo("menu");
+        private void btnTables_Click(object? sender, EventArgs e) => NavigateTo("tables");
+        private void btnOrders_Click(object? sender, EventArgs e) => NavigateTo("orders");
+        private void btnStatistics_Click(object? sender, EventArgs e) => NavigateTo("statistics");
+        private void btnUsers_Click(object? sender, EventArgs e) => NavigateTo("users");
+
+        private void SidebarButton_Paint(object? sender, PaintEventArgs e)
+        {
+            if (sender is Button btn && btn.Tag as string == "active")
+            {
+                using var brush = new SolidBrush(Theme.Caramel);
+                e.Graphics.FillRectangle(brush, 0, 0, 4, btn.Height);
+            }
+        }
+
+        private void btnLogout_Click(object? sender, EventArgs e)
         {
             var confirm = MessageBox.Show(
-                "Are you sure you want to logout?",
-                "Logout",
+                "Bạn có chắc chắn muốn đăng xuất?",
+                "Đăng xuất",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question
             );

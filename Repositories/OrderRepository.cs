@@ -8,12 +8,12 @@ namespace CafeManagement.Repositories
     {
         public Order? GetOpenOrderByTable(int tableId)
         {
-            using var connection = new SqliteConnection(Database.ConnectionString);
-            connection.Open();
+            using var connection = Database.OpenConnection();
 
             using var cmd = connection.CreateCommand();
             cmd.CommandText = @"
-                SELECT Id, TableId, CreatedAt, Status, TotalAmount
+                SELECT Id, TableId, UserId, CreatedAt, PaidAt, Status, TotalAmount,
+                       DiscountPercent, DiscountAmount, CashGiven, PaymentMethod
                 FROM Orders
                 WHERE TableId = @tableId AND Status = 'Open'
                 ORDER BY Id DESC
@@ -27,22 +27,27 @@ namespace CafeManagement.Repositories
             return new Order
             {
                 Id = reader.GetInt32(0),
-                TableId = reader.GetInt32(1),
-                CreatedAt = DateTime.TryParse(reader.GetString(2), out var dt) ? dt : DateTime.Now,
-                Status = reader.GetString(3),
-                TotalAmount = reader.GetInt64(4),
+                TableId = reader.IsDBNull(1) ? 0 : reader.GetInt32(1),
+                UserId = reader.IsDBNull(2) ? 0 : reader.GetInt32(2),
+                CreatedAt = DateTime.TryParse(reader.GetString(3), out var dt) ? dt : DateTime.Now,
+                PaidAt = !reader.IsDBNull(4) && DateTime.TryParse(reader.GetString(4), out var paid) ? paid : null,
+                Status = reader.GetString(5),
+                TotalAmount = reader.GetInt64(6),
+                DiscountPercent = reader.IsDBNull(7) ? 0 : reader.GetInt32(7),
+                DiscountAmount = reader.IsDBNull(8) ? 0 : reader.GetInt64(8),
+                CashGiven = reader.IsDBNull(9) ? null : reader.GetInt64(9),
+                PaymentMethod = reader.IsDBNull(10) ? "Cash" : reader.GetString(10),
             };
         }
 
         public List<OrderItem> GetOrderItems(int orderId)
         {
             var list = new List<OrderItem>();
-            using var connection = new SqliteConnection(Database.ConnectionString);
-            connection.Open();
+            using var connection = Database.OpenConnection();
 
             using var cmd = connection.CreateCommand();
             cmd.CommandText = @"
-                SELECT Id, OrderId, MenuItemId, MenuItemName, Price, Quantity
+                SELECT Id, OrderId, MenuItemId, MenuItemName, Price, Quantity, Note
                 FROM OrderItems
                 WHERE OrderId = @orderId
                 ORDER BY Id ASC
@@ -56,21 +61,22 @@ namespace CafeManagement.Repositories
                 {
                     Id = reader.GetInt32(0),
                     OrderId = reader.GetInt32(1),
-                    MenuItemId = reader.GetInt32(2),
+                    MenuItemId = reader.IsDBNull(2) ? 0 : reader.GetInt32(2),
                     MenuItemName = reader.GetString(3),
                     Price = reader.GetInt64(4),
                     Quantity = reader.GetInt32(5),
+                    Note = reader.IsDBNull(6) ? "" : reader.GetString(6),
                 });
             }
             return list;
         }
 
-        public int AddItemToTable(int tableId, MenuItem menuItem, int quantity)
+        public int AddItemToTable(int tableId, MenuItem menuItem, int quantity, int userId = 0, string note = "")
         {
             if (quantity <= 0) return 0;
+            string cleanNote = note?.Trim() ?? "";
 
-            using var connection = new SqliteConnection(Database.ConnectionString);
-            connection.Open();
+            using var connection = Database.OpenConnection();
             using var tx = connection.BeginTransaction();
 
             int orderId = FindOpenOrderId(connection, tx, tableId);
@@ -79,27 +85,30 @@ namespace CafeManagement.Repositories
                 using var createCmd = connection.CreateCommand();
                 createCmd.Transaction = tx;
                 createCmd.CommandText = @"
-                    INSERT INTO Orders (TableId, CreatedAt, Status, TotalAmount)
-                    VALUES (@tableId, @createdAt, 'Open', 0);
+                    INSERT INTO Orders (TableId, UserId, CreatedAt, Status, TotalAmount)
+                    VALUES (@tableId, @userId, @createdAt, 'Open', 0);
                     SELECT last_insert_rowid();
                 ";
                 createCmd.Parameters.AddWithValue("@tableId", tableId);
+                createCmd.Parameters.AddWithValue("@userId", userId > 0 ? userId : DBNull.Value);
                 createCmd.Parameters.AddWithValue("@createdAt", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                 orderId = Convert.ToInt32(createCmd.ExecuteScalar());
 
                 SetTableStatus(connection, tx, tableId, "Occupied");
             }
 
+            // Chỉ gộp số lượng nếu trùng cả món và ghi chú; khác ghi chú sẽ tách thành dòng riêng
             using var checkItemCmd = connection.CreateCommand();
             checkItemCmd.Transaction = tx;
             checkItemCmd.CommandText = @"
                 SELECT Id, Quantity
                 FROM OrderItems
-                WHERE OrderId = @orderId AND MenuItemId = @menuItemId
+                WHERE OrderId = @orderId AND MenuItemId = @menuItemId AND COALESCE(Note, '') = @note
                 LIMIT 1
             ";
             checkItemCmd.Parameters.AddWithValue("@orderId", orderId);
             checkItemCmd.Parameters.AddWithValue("@menuItemId", menuItem.Id);
+            checkItemCmd.Parameters.AddWithValue("@note", cleanNote);
 
             int existingItemId = 0;
             int existingQty = 0;
@@ -126,14 +135,15 @@ namespace CafeManagement.Repositories
                 using var insertItemCmd = connection.CreateCommand();
                 insertItemCmd.Transaction = tx;
                 insertItemCmd.CommandText = @"
-                    INSERT INTO OrderItems (OrderId, MenuItemId, MenuItemName, Price, Quantity)
-                    VALUES (@orderId, @menuItemId, @name, @price, @qty)
+                    INSERT INTO OrderItems (OrderId, MenuItemId, MenuItemName, Price, Quantity, Note)
+                    VALUES (@orderId, @menuItemId, @name, @price, @qty, @note)
                 ";
                 insertItemCmd.Parameters.AddWithValue("@orderId", orderId);
                 insertItemCmd.Parameters.AddWithValue("@menuItemId", menuItem.Id);
                 insertItemCmd.Parameters.AddWithValue("@name", menuItem.Name);
                 insertItemCmd.Parameters.AddWithValue("@price", menuItem.Price);
                 insertItemCmd.Parameters.AddWithValue("@qty", quantity);
+                insertItemCmd.Parameters.AddWithValue("@note", cleanNote);
                 insertItemCmd.ExecuteNonQuery();
             }
 
@@ -144,8 +154,7 @@ namespace CafeManagement.Repositories
 
         public void UpdateItemQuantity(int orderId, int tableId, int orderItemId, int newQuantity)
         {
-            using var connection = new SqliteConnection(Database.ConnectionString);
-            connection.Open();
+            using var connection = Database.OpenConnection();
             using var tx = connection.BeginTransaction();
 
             if (newQuantity <= 0)
@@ -192,25 +201,45 @@ namespace CafeManagement.Repositories
             tx.Commit();
         }
 
-        public void CheckoutOrder(int orderId, int tableId)
+        public void CheckoutOrder(
+            int orderId,
+            int tableId,
+            int userId = 0,
+            long? cashGiven = null,
+            string paymentMethod = "Cash",
+            int discountPercent = 0)
         {
-            using var connection = new SqliteConnection(Database.ConnectionString);
-            connection.Open();
+            using var connection = Database.OpenConnection();
             using var tx = connection.BeginTransaction();
 
-            long total = RecalculateOrderTotal(connection, tx, orderId);
+            int clampedDiscount = Math.Clamp(discountPercent, 0, 100);
+            long subtotal = RecalculateOrderTotal(connection, tx, orderId);
+            long discountAmount = (long)Math.Round(subtotal * (clampedDiscount / 100.0), MidpointRounding.AwayFromZero);
+            long finalTotal = Math.Max(0, subtotal - discountAmount);
+            long effectiveCash = cashGiven ?? finalTotal;
+            string method = string.IsNullOrWhiteSpace(paymentMethod) ? "Cash" : paymentMethod;
 
             using var payCmd = connection.CreateCommand();
             payCmd.Transaction = tx;
             payCmd.CommandText = @"
                 UPDATE Orders
                 SET Status = 'Paid',
-                    CreatedAt = @paidAt,
-                    TotalAmount = @total
+                    PaidAt = @paidAt,
+                    TotalAmount = @total,
+                    DiscountPercent = @discPct,
+                    DiscountAmount = @discAmt,
+                    CashGiven = @cashGiven,
+                    PaymentMethod = @method,
+                    UserId = CASE WHEN @userId IS NOT NULL THEN @userId ELSE UserId END
                 WHERE Id = @orderId
             ";
             payCmd.Parameters.AddWithValue("@paidAt", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-            payCmd.Parameters.AddWithValue("@total", total);
+            payCmd.Parameters.AddWithValue("@total", finalTotal);
+            payCmd.Parameters.AddWithValue("@discPct", clampedDiscount);
+            payCmd.Parameters.AddWithValue("@discAmt", discountAmount);
+            payCmd.Parameters.AddWithValue("@cashGiven", effectiveCash);
+            payCmd.Parameters.AddWithValue("@method", method);
+            payCmd.Parameters.AddWithValue("@userId", userId > 0 ? userId : DBNull.Value);
             payCmd.Parameters.AddWithValue("@orderId", orderId);
             payCmd.ExecuteNonQuery();
 
@@ -218,23 +247,17 @@ namespace CafeManagement.Repositories
             tx.Commit();
         }
 
+        // Hủy mềm (đổi trạng thái sang Cancelled để lưu vết kiểm toán, không xóa cứng khỏi DB)
         public void CancelOrder(int orderId, int tableId)
         {
-            using var connection = new SqliteConnection(Database.ConnectionString);
-            connection.Open();
+            using var connection = Database.OpenConnection();
             using var tx = connection.BeginTransaction();
 
-            using var delItemsCmd = connection.CreateCommand();
-            delItemsCmd.Transaction = tx;
-            delItemsCmd.CommandText = "DELETE FROM OrderItems WHERE OrderId = @orderId";
-            delItemsCmd.Parameters.AddWithValue("@orderId", orderId);
-            delItemsCmd.ExecuteNonQuery();
-
-            using var delOrderCmd = connection.CreateCommand();
-            delOrderCmd.Transaction = tx;
-            delOrderCmd.CommandText = "DELETE FROM Orders WHERE Id = @orderId";
-            delOrderCmd.Parameters.AddWithValue("@orderId", orderId);
-            delOrderCmd.ExecuteNonQuery();
+            using var cancelOrderCmd = connection.CreateCommand();
+            cancelOrderCmd.Transaction = tx;
+            cancelOrderCmd.CommandText = "UPDATE Orders SET Status = 'Cancelled' WHERE Id = @orderId AND Status = 'Open'";
+            cancelOrderCmd.Parameters.AddWithValue("@orderId", orderId);
+            cancelOrderCmd.ExecuteNonQuery();
 
             SetTableStatus(connection, tx, tableId, "Empty");
             tx.Commit();
@@ -244,8 +267,7 @@ namespace CafeManagement.Repositories
         {
             if (sourceTableId == targetTableId) return false;
 
-            using var connection = new SqliteConnection(Database.ConnectionString);
-            connection.Open();
+            using var connection = Database.OpenConnection();
             using var tx = connection.BeginTransaction();
 
             int targetOrderId = FindOpenOrderId(connection, tx, targetTableId);
@@ -265,16 +287,16 @@ namespace CafeManagement.Repositories
             }
             else
             {
-                var sourceItems = new List<(int Id, int MenuItemId, int Quantity)>();
+                var sourceItems = new List<(int Id, int MenuItemId, int Quantity, string Note)>();
                 using (var readCmd = connection.CreateCommand())
                 {
                     readCmd.Transaction = tx;
-                    readCmd.CommandText = "SELECT Id, MenuItemId, Quantity FROM OrderItems WHERE OrderId = @orderId";
+                    readCmd.CommandText = "SELECT Id, COALESCE(MenuItemId, 0), Quantity, COALESCE(Note, '') FROM OrderItems WHERE OrderId = @orderId";
                     readCmd.Parameters.AddWithValue("@orderId", sourceOrderId);
                     using var reader = readCmd.ExecuteReader();
                     while (reader.Read())
                     {
-                        sourceItems.Add((reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2)));
+                        sourceItems.Add((reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetString(3)));
                     }
                 }
 
@@ -289,11 +311,14 @@ namespace CafeManagement.Repositories
                         findCmd.CommandText = @"
                             SELECT Id, Quantity
                             FROM OrderItems
-                            WHERE OrderId = @targetOrderId AND MenuItemId = @menuItemId
+                            WHERE OrderId = @targetOrderId
+                              AND COALESCE(MenuItemId, 0) = @menuItemId
+                              AND COALESCE(Note, '') = @note
                             LIMIT 1
                         ";
                         findCmd.Parameters.AddWithValue("@targetOrderId", targetOrderId);
                         findCmd.Parameters.AddWithValue("@menuItemId", src.MenuItemId);
+                        findCmd.Parameters.AddWithValue("@note", src.Note);
                         using var reader = findCmd.ExecuteReader();
                         if (reader.Read())
                         {
@@ -363,12 +388,12 @@ namespace CafeManagement.Repositories
             sumCmd.Parameters.AddWithValue("@orderId", orderId);
             long total = Convert.ToInt64(sumCmd.ExecuteScalar() ?? 0);
 
-            using var updCmd = connection.CreateCommand();
-            updCmd.Transaction = tx;
-            updCmd.CommandText = "UPDATE Orders SET TotalAmount = @total WHERE Id = @orderId";
-            updCmd.Parameters.AddWithValue("@total", total);
-            updCmd.Parameters.AddWithValue("@orderId", orderId);
-            updCmd.ExecuteNonQuery();
+            using var updateOrderCmd = connection.CreateCommand();
+            updateOrderCmd.Transaction = tx;
+            updateOrderCmd.CommandText = "UPDATE Orders SET TotalAmount = @total WHERE Id = @orderId";
+            updateOrderCmd.Parameters.AddWithValue("@total", total);
+            updateOrderCmd.Parameters.AddWithValue("@orderId", orderId);
+            updateOrderCmd.ExecuteNonQuery();
 
             return total;
         }
@@ -377,9 +402,9 @@ namespace CafeManagement.Repositories
         {
             using var cmd = connection.CreateCommand();
             cmd.Transaction = tx;
-            cmd.CommandText = "UPDATE CafeTables SET Status = @status WHERE Id = @tableId";
+            cmd.CommandText = "UPDATE CafeTables SET Status = @status WHERE Id = @id";
             cmd.Parameters.AddWithValue("@status", status);
-            cmd.Parameters.AddWithValue("@tableId", tableId);
+            cmd.Parameters.AddWithValue("@id", tableId);
             cmd.ExecuteNonQuery();
         }
     }

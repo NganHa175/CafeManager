@@ -7,22 +7,10 @@ namespace CafeManagement
     internal static class Program
     {
         [STAThread]
-        static void Main(string[] args)
+        static void Main()
         {
             ApplicationConfiguration.Initialize();
             Database.Initialize();
-
-            if (args.Any(a => string.Equals(a, "--reset-admin", StringComparison.OrdinalIgnoreCase)))
-            {
-                Database.ResetDefaultAdmin();
-                MessageBox.Show(
-                    "Đã khôi phục tài khoản quản trị mặc định:\nUsername: admin\nPassword: admin123",
-                    "Khôi phục Admin",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information
-                );
-                return;
-            }
 
             while (true)
             {

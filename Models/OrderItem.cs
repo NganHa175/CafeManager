@@ -8,6 +8,7 @@ namespace CafeManagement.Models
         public string MenuItemName { get; set; } = "";
         public long Price { get; set; }
         public int Quantity { get; set; }
+        public string Note { get; set; } = "";
         public long Subtotal => Price * Quantity;
     }
 }

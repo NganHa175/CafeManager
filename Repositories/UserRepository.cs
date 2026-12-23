@@ -9,12 +9,51 @@ namespace CafeManagement.Repositories
 {
     public class UserRepository
     {
-        // Mở kết nối tới file SQLite, trả về connection để các hàm khác dùng
-        private SqliteConnection GetConnection()
+        // Mở kết nối tới file SQLite (bật PRAGMA foreign_keys = ON)
+        private SqliteConnection GetConnection() => Database.OpenConnection();
+
+        // Xác thực đăng nhập theo Username (phân biệt hoa/thường) và mật khẩu (PBKDF2/SHA-256)
+        public User? Authenticate(string username, string password)
         {
-            var conn = new SqliteConnection(Database.ConnectionString);
-            conn.Open();
-            return conn;
+            using var conn = GetConnection();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = @"
+                SELECT Id, Username, Password, Role, FullName
+                FROM Users
+                WHERE Username = $username
+                LIMIT 1";
+            cmd.Parameters.AddWithValue("$username", username);
+
+            using var reader = cmd.ExecuteReader();
+            if (!reader.Read()) return null;
+
+            int id = reader.GetInt32(0);
+            string storedUsername = reader.GetString(1);
+            string storedPassword = reader.GetString(2);
+            string role = reader.GetString(3);
+            string fullName = reader.GetString(4);
+            reader.Close();
+
+            if (!PasswordHelper.Verify(password, storedPassword))
+                return null;
+
+            // Tự động nâng cấp hash cũ (SHA-256 không salt) lên PBKDF2 + random salt
+            if (!PasswordHelper.IsPbkdf2Hashed(storedPassword))
+            {
+                using var upgradeCmd = conn.CreateCommand();
+                upgradeCmd.CommandText = "UPDATE Users SET Password = $pwd WHERE Id = $id";
+                upgradeCmd.Parameters.AddWithValue("$pwd", PasswordHelper.Hash(password));
+                upgradeCmd.Parameters.AddWithValue("$id", id);
+                upgradeCmd.ExecuteNonQuery();
+            }
+
+            return new User
+            {
+                Id = id,
+                Username = storedUsername,
+                Role = role,
+                FullName = fullName,
+            };
         }
 
         // Lấy danh sách tất cả user từ database, sắp xếp theo Id tăng dần
@@ -49,23 +88,18 @@ namespace CafeManagement.Repositories
             if (IsUsernameExists(user.Username)) return false;
 
             using (var conn = GetConnection())
+            using (var cmd = conn.CreateCommand())
             {
-                // Đánh lại số thứ tự trước khi thêm để ID mới luôn nối tiếp 
-                ReorderIds(conn);
+                cmd.CommandText = @"
+                    INSERT INTO Users (Username, Password, Role, FullName) 
+                    VALUES ($username, $password, $role, $fullName)";
 
-                using (var cmd = conn.CreateCommand())
-                {
-                    cmd.CommandText = @"
-                        INSERT INTO Users (Username, Password, Role, FullName) 
-                        VALUES ($username, $password, $role, $fullName)";
+                cmd.Parameters.AddWithValue("$username", user.Username.Trim());
+                cmd.Parameters.AddWithValue("$password", PasswordHelper.EnsureHashed(user.Password));
+                cmd.Parameters.AddWithValue("$role", user.Role);
+                cmd.Parameters.AddWithValue("$fullName", user.FullName);
 
-                    cmd.Parameters.AddWithValue("$username", user.Username.Trim());
-                    cmd.Parameters.AddWithValue("$password", PasswordHelper.EnsureHashed(user.Password));
-                    cmd.Parameters.AddWithValue("$role", user.Role);
-                    cmd.Parameters.AddWithValue("$fullName", user.FullName);
-
-                    return cmd.ExecuteNonQuery() > 0;
-                }
+                return cmd.ExecuteNonQuery() > 0;
             }
         }
 
@@ -111,58 +145,15 @@ namespace CafeManagement.Repositories
             }
         }
 
-        // Xóa user theo Id
+        // Xóa user theo Id (giữ nguyên khóa chính, không đánh lại ID)
         public bool DeleteUser(int id)
         {
             using (var conn = GetConnection())
+            using (var cmd = conn.CreateCommand())
             {
-                bool deleted = false;
-                using (var cmd = conn.CreateCommand())
-                {
-                    cmd.CommandText = "DELETE FROM Users WHERE Id = $id";
-                    cmd.Parameters.AddWithValue("$id", id);
-                    deleted = cmd.ExecuteNonQuery() > 0;
-                }
-
-                // Sau khi xóa xong, đánh lại toàn bộ ID 
-                if (deleted) ReorderIds(conn);
-                return deleted;
-            }
-        }
-
-        // Hàm tự động sắp xếp lại ID liên tục và reset bộ đếm SQLite
-        private void ReorderIds(SqliteConnection conn)
-        {
-            var ids = new List<int>();
-            using (var selectCmd = conn.CreateCommand())
-            {
-                selectCmd.CommandText = "SELECT Id FROM Users ORDER BY Id ASC";
-                using (var reader = selectCmd.ExecuteReader())
-                {
-                    while (reader.Read()) ids.Add(reader.GetInt32(0));
-                }
-            }
-
-            for (int i = 0; i < ids.Count; i++)
-            {
-                int newId = i + 1;
-                if (ids[i] != newId)
-                {
-                    using (var updateCmd = conn.CreateCommand())
-                    {
-                        updateCmd.CommandText = "UPDATE Users SET Id = $newId WHERE Id = $oldId";
-                        updateCmd.Parameters.AddWithValue("$newId", newId);
-                        updateCmd.Parameters.AddWithValue("$oldId", ids[i]);
-                        updateCmd.ExecuteNonQuery();
-                    }
-                }
-            }
-
-            using (var seqCmd = conn.CreateCommand())
-            {
-                seqCmd.CommandText = "UPDATE sqlite_sequence SET seq = $maxId WHERE name = 'Users'";
-                seqCmd.Parameters.AddWithValue("$maxId", ids.Count);
-                seqCmd.ExecuteNonQuery();
+                cmd.CommandText = "DELETE FROM Users WHERE Id = $id";
+                cmd.Parameters.AddWithValue("$id", id);
+                return cmd.ExecuteNonQuery() > 0;
             }
         }
 

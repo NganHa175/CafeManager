@@ -1,11 +1,12 @@
-using CafeManagement.Data;
 using CafeManagement.Helpers;
-using Microsoft.Data.Sqlite;
+using CafeManagement.Repositories;
 
 namespace CafeManagement.Forms.Auth
 {
     public partial class LoginForm : Form
     {
+        private readonly UserRepository _userRepo = new();
+
         public int LoggedInUserId { get; private set; }
         public string LoggedInFullName { get; private set; } = "";
         public string LoggedInRole { get; private set; } = "";
@@ -13,45 +14,34 @@ namespace CafeManagement.Forms.Auth
         public LoginForm()
         {
             InitializeComponent();
+            this.ActiveControl = txtUsername;
         }
 
         private void btnLogin_Click(object sender, EventArgs e)
         {
             string username = txtUsername.Text.Trim();
-            string password = txtPassword.Text.Trim();
+            string password = txtPassword.Text;
 
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
             {
-                lblError.Text = "Please enter your username and password.";
+                lblError.Text = "Vui lòng nhập tên đăng nhập và mật khẩu.";
                 return;
             }
 
-            using var connection = new SqliteConnection(Database.ConnectionString);
-            connection.Open();
-            var cmd = connection.CreateCommand();
-            cmd.CommandText = @"
-                SELECT Id, FullName, Role, Password
-                FROM Users
-                WHERE Username = @username
-                LIMIT 1
-            ";
-            cmd.Parameters.AddWithValue("@username", username);
-
-            using var reader = cmd.ExecuteReader();
-            if (reader.Read() && PasswordHelper.Verify(password, reader.GetString(3)))
+            var user = _userRepo.Authenticate(username, password);
+            if (user != null)
             {
-                LoggedInUserId = reader.GetInt32(0);
-                LoggedInFullName = reader.GetString(1);
-                LoggedInRole = reader.GetString(2);
-                reader.Close();
+                LoggedInUserId = user.Id;
+                LoggedInFullName = user.FullName;
+                LoggedInRole = user.Role;
 
                 this.DialogResult = DialogResult.OK;
                 this.Close();
             }
             else
             {
-                lblError.Text = "Invalid username or password.";
-                ToastForm.Error("Login failed. Please try again.");
+                lblError.Text = "Tên đăng nhập hoặc mật khẩu không đúng.";
+                ToastForm.Error("Đăng nhập thất bại. Vui lòng thử lại.");
             }
         }
     }

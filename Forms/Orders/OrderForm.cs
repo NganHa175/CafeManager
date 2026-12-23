@@ -11,6 +11,8 @@ namespace CafeManagement.Forms.Orders
         private readonly TableRepository _tableRepo = new();
         private readonly MenuRepository _menuRepo = new();
         private readonly OrderRepository _orderRepo = new();
+        private readonly int _currentUserId;
+        private readonly string _currentUserName;
 
         private List<CafeTable> _tables = new();
         private List<MenuItem> _availableMenu = new();
@@ -18,15 +20,42 @@ namespace CafeManagement.Forms.Orders
         private Order? _currentOrder;
         private List<OrderItem> _currentItems = new();
 
-        public OrderForm()
+        public OrderForm(int currentUserId = 0, string currentUserName = "")
         {
             InitializeComponent();
+            _currentUserId = currentUserId;
+            _currentUserName = currentUserName;
         }
 
         private void OrderForm_Load(object? sender, EventArgs e)
         {
+            colBillQuantity.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colBillSubtotal.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+            colMenuPrice.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+
+            UpdateMenuPreview(null);
             LoadMenuData();
             LoadTables();
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            ImageHelper.SetPictureBoxImage(picMenuPreview, null);
+            base.OnFormClosed(e);
+        }
+
+        private void UpdateMenuPreview(MenuItem? item)
+        {
+            Image? img = item != null ? ImageHelper.LoadImageSafe(item.ImagePath) : null;
+            ImageHelper.SetPictureBoxImage(picMenuPreview, img ?? ImageHelper.CreatePlaceholderImage(40, 40));
+        }
+
+        private void dgvMenuItems_SelectionChanged(object? sender, EventArgs e)
+        {
+            var selected = dgvMenuItems.SelectedRows.Count > 0
+                ? dgvMenuItems.SelectedRows[0].Tag as MenuItem
+                : null;
+            UpdateMenuPreview(selected);
         }
 
         // ==================== TABLES ====================
@@ -183,8 +212,10 @@ namespace CafeManagement.Forms.Orders
             try
             {
                 int qty = (int)nudQty.Value;
-                _orderRepo.AddItemToTable(_selectedTable.Id, item, qty);
+                string note = txtItemNote.Text.Trim();
+                _orderRepo.AddItemToTable(_selectedTable.Id, item, qty, _currentUserId, note);
                 nudQty.Value = 1;
+                txtItemNote.Text = "";
                 LoadTables(_selectedTable.Id);
             }
             catch (Exception ex)
@@ -227,9 +258,12 @@ namespace CafeManagement.Forms.Orders
             int rowToSelect = -1;
             foreach (var item in _currentItems)
             {
+                string displayName = string.IsNullOrWhiteSpace(item.Note)
+                    ? item.MenuItemName
+                    : $"{item.MenuItemName} ({item.Note})";
                 int idx = dgvBill.Rows.Add(
                     item.Id,
-                    item.MenuItemName,
+                    displayName,
                     item.Quantity,
                     $"{item.Subtotal:N0} ₫"
                 );
@@ -371,27 +405,42 @@ namespace CafeManagement.Forms.Orders
         {
             if (_selectedTable == null || _currentOrder == null || _currentItems.Count == 0) return;
 
-            long total = _currentItems.Sum(i => i.Subtotal);
+            long subtotal = _currentItems.Sum(i => i.Subtotal);
             int paidOrderId = _currentOrder.Id;
             int paidTableId = _selectedTable.Id;
             string paidTableName = _selectedTable.TableName;
             var paidItems = _currentItems.ToList();
 
-            using var dlg = new CheckoutDialog(paidTableName, paidOrderId, paidItems, total);
+            using var dlg = new CheckoutDialog(paidTableName, paidOrderId, paidItems, subtotal);
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
 
             long cashGiven = dlg.CashGiven;
+            string paymentMethod = dlg.PaymentMethod;
+            int discountPercent = dlg.DiscountPercent;
+            long discountAmount = dlg.DiscountAmount;
+            long finalTotal = dlg.FinalTotal;
             bool shouldPrint = dlg.PrintReceipt;
 
             try
             {
-                _orderRepo.CheckoutOrder(paidOrderId, paidTableId);
-                ToastForm.Success($"Thanh toán {paidTableName} ({total:N0} ₫) thành công!");
+                _orderRepo.CheckoutOrder(paidOrderId, paidTableId, _currentUserId, cashGiven, paymentMethod, discountPercent);
+                ToastForm.Success($"Thanh toán {paidTableName} ({finalTotal:N0} ₫) thành công!");
                 LoadTables(paidTableId);
 
                 if (shouldPrint)
                 {
-                    ReceiptPrinter.ShowPreview(this, paidOrderId, paidTableName, DateTime.Now, paidItems, total, cashGiven);
+                    ReceiptPrinter.ShowPreview(
+                        this,
+                        paidOrderId,
+                        paidTableName,
+                        DateTime.Now,
+                        paidItems,
+                        finalTotal,
+                        cashGiven,
+                        paymentMethod,
+                        _currentUserName,
+                        discountPercent,
+                        discountAmount);
                 }
             }
             catch (Exception ex)

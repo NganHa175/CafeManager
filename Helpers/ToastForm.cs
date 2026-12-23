@@ -1,4 +1,4 @@
-﻿namespace CafeManagement.Helpers
+namespace CafeManagement.Helpers
 {
     public static class ToastForm
     {
@@ -109,19 +109,19 @@
             }
         }
 
-        public static void Show(string message, string title = "Notice", int seconds = 3)
+        public static void Show(string message, string title = "Thông báo", int seconds = 3)
             => Display(message, title, seconds, Theme.Caramel, "i");
 
         public static void Success(string message, int seconds = 3)
-            => Display(message, "Success", seconds, Theme.Success, "✓");
+            => Display(message, "Thành công", seconds, Theme.Success, "✓");
 
         public static void Error(string message, int seconds = 3)
-            => Display(message, "Error", seconds, Theme.Danger, "✕");
+            => Display(message, "Lỗi", seconds, Theme.Danger, "✕");
 
         public static void Warning(string message, int seconds = 3)
-            => Display(message, "Warning", seconds, Theme.Warning, "!");
+            => Display(message, "Cảnh báo", seconds, Theme.Warning, "!");
 
         public static void Info(string message, int seconds = 3)
-            => Display(message, "Notice", seconds, Theme.Caramel, "i");
+            => Display(message, "Thông báo", seconds, Theme.Caramel, "i");
     }
 }

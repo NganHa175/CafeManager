@@ -9,12 +9,24 @@ namespace CafeManagement.Data
 
         public static string ConnectionString => $"Data Source={DbPath}";
 
+        /// <summary>
+        /// Mở kết nối SQLite và bật thực thi khóa ngoại (PRAGMA foreign_keys = ON).
+        /// </summary>
+        public static SqliteConnection OpenConnection()
+        {
+            var connection = new SqliteConnection(ConnectionString);
+            connection.Open();
+            using var pragma = connection.CreateCommand();
+            pragma.CommandText = "PRAGMA foreign_keys = ON;";
+            pragma.ExecuteNonQuery();
+            return connection;
+        }
+
         public static void Initialize()
         {
-            using var connection = new SqliteConnection(ConnectionString);
-            connection.Open();
+            using var connection = OpenConnection();
 
-            var cmd = connection.CreateCommand();
+            using var cmd = connection.CreateCommand();
             cmd.CommandText = @"
                 CREATE TABLE IF NOT EXISTS Users (
                     Id       INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -28,7 +40,8 @@ namespace CafeManagement.Data
                     Name        TEXT    NOT NULL,
                     Price       INTEGER NOT NULL DEFAULT 0,
                     Category    TEXT    NOT NULL DEFAULT '',
-                    IsAvailable INTEGER NOT NULL DEFAULT 1
+                    IsAvailable INTEGER NOT NULL DEFAULT 1,
+                    ImagePath   TEXT    NOT NULL DEFAULT ''
                 );
                 CREATE TABLE IF NOT EXISTS CafeTables (
                     Id        INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -36,29 +49,83 @@ namespace CafeManagement.Data
                     Status    TEXT    NOT NULL DEFAULT 'Empty'
                 );
                 CREATE TABLE IF NOT EXISTS Orders (
-                    Id          INTEGER PRIMARY KEY AUTOINCREMENT,
-                    TableId     INTEGER NOT NULL,
-                    CreatedAt   TEXT    NOT NULL,
-                    Status      TEXT    NOT NULL DEFAULT 'Open',
-                    TotalAmount INTEGER NOT NULL DEFAULT 0
+                    Id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                    TableId         INTEGER,
+                    UserId          INTEGER,
+                    CreatedAt       TEXT    NOT NULL,
+                    PaidAt          TEXT,
+                    Status          TEXT    NOT NULL DEFAULT 'Open',
+                    TotalAmount     INTEGER NOT NULL DEFAULT 0,
+                    DiscountPercent INTEGER NOT NULL DEFAULT 0,
+                    DiscountAmount  INTEGER NOT NULL DEFAULT 0,
+                    CashGiven       INTEGER,
+                    PaymentMethod   TEXT    NOT NULL DEFAULT 'Cash',
+                    FOREIGN KEY (TableId) REFERENCES CafeTables(Id) ON DELETE SET NULL,
+                    FOREIGN KEY (UserId)  REFERENCES Users(Id)      ON DELETE SET NULL
                 );
                 CREATE TABLE IF NOT EXISTS OrderItems (
                     Id           INTEGER PRIMARY KEY AUTOINCREMENT,
                     OrderId      INTEGER NOT NULL,
-                    MenuItemId   INTEGER NOT NULL,
+                    MenuItemId   INTEGER,
                     MenuItemName TEXT    NOT NULL,
                     Price        INTEGER NOT NULL,
-                    Quantity     INTEGER NOT NULL DEFAULT 1
+                    Quantity     INTEGER NOT NULL DEFAULT 1,
+                    Note         TEXT    NOT NULL DEFAULT '',
+                    FOREIGN KEY (OrderId)    REFERENCES Orders(Id)    ON DELETE CASCADE,
+                    FOREIGN KEY (MenuItemId) REFERENCES MenuItems(Id) ON DELETE SET NULL
                 );
             ";
             cmd.ExecuteNonQuery();
 
-            SeedDefaultAdmin();
-            SeedDefaultStaff();
-            SeedDefaultTables();
-            SeedDefaultMenuItems();
+            EnsureSchemaColumns(connection);
+            SeedDefaultUsers(connection);
+            SeedDefaultTables(connection);
+            SeedDefaultMenuItems(connection);
             MigratePlaintextPasswords(connection);
             SyncTableStatuses(connection);
+        }
+
+        private static void EnsureSchemaColumns(SqliteConnection connection)
+        {
+            EnsureColumns(connection, "MenuItems", new[]
+            {
+                ("ImagePath", "ALTER TABLE MenuItems ADD COLUMN ImagePath TEXT NOT NULL DEFAULT ''"),
+            });
+
+            EnsureColumns(connection, "Orders", new[]
+            {
+                ("UserId", "ALTER TABLE Orders ADD COLUMN UserId INTEGER"),
+                ("PaidAt", "ALTER TABLE Orders ADD COLUMN PaidAt TEXT"),
+                ("DiscountPercent", "ALTER TABLE Orders ADD COLUMN DiscountPercent INTEGER NOT NULL DEFAULT 0"),
+                ("DiscountAmount", "ALTER TABLE Orders ADD COLUMN DiscountAmount INTEGER NOT NULL DEFAULT 0"),
+                ("CashGiven", "ALTER TABLE Orders ADD COLUMN CashGiven INTEGER"),
+                ("PaymentMethod", "ALTER TABLE Orders ADD COLUMN PaymentMethod TEXT NOT NULL DEFAULT 'Cash'"),
+            });
+
+            EnsureColumns(connection, "OrderItems", new[]
+            {
+                ("Note", "ALTER TABLE OrderItems ADD COLUMN Note TEXT NOT NULL DEFAULT ''"),
+            });
+        }
+
+        private static void EnsureColumns(SqliteConnection connection, string tableName, (string Column, string Sql)[] migrations)
+        {
+            var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var pragma = connection.CreateCommand())
+            {
+                pragma.CommandText = $"PRAGMA table_info({tableName})";
+                using var reader = pragma.ExecuteReader();
+                while (reader.Read())
+                    existing.Add(reader.GetString(1));
+            }
+
+            foreach (var (col, sql) in migrations)
+            {
+                if (existing.Contains(col)) continue;
+                using var alter = connection.CreateCommand();
+                alter.CommandText = sql;
+                alter.ExecuteNonQuery();
+            }
         }
 
         private static void MigratePlaintextPasswords(SqliteConnection connection)
@@ -103,75 +170,32 @@ namespace CafeManagement.Data
             cmd.ExecuteNonQuery();
         }
 
-        private static void SeedDefaultAdmin()
+        // Chỉ seed tài khoản mặc định khi bảng Users hoàn toàn rỗng (lần khởi tạo đầu tiên)
+        private static void SeedDefaultUsers(SqliteConnection connection)
         {
-            using var connection = new SqliteConnection(ConnectionString);
-            connection.Open();
-            var check = connection.CreateCommand();
-            check.CommandText = "SELECT COUNT(*) FROM Users WHERE Username = 'admin'";
-            if ((long)(check.ExecuteScalar() ?? 0) > 0) return;
-
-            var insert = connection.CreateCommand();
-            insert.CommandText = @"
-                INSERT INTO Users (Username, Password, Role, FullName)
-                VALUES ('admin', @pwd, 'Admin', 'Administrator')
-            ";
-            insert.Parameters.AddWithValue("@pwd", PasswordHelper.Hash("admin123"));
-            insert.ExecuteNonQuery();
-        }
-
-        public static void ResetDefaultAdmin()
-        {
-            using var connection = new SqliteConnection(ConnectionString);
-            connection.Open();
-
-            string hash = PasswordHelper.Hash("admin123");
             using var check = connection.CreateCommand();
-            check.CommandText = "SELECT COUNT(*) FROM Users WHERE Username = 'admin'";
-            bool exists = (long)(check.ExecuteScalar() ?? 0) > 0;
-
-            using var cmd = connection.CreateCommand();
-            if (exists)
-            {
-                cmd.CommandText = "UPDATE Users SET Password = @pwd, Role = 'Admin' WHERE Username = 'admin'";
-            }
-            else
-            {
-                cmd.CommandText = @"
-                    INSERT INTO Users (Username, Password, Role, FullName)
-                    VALUES ('admin', @pwd, 'Admin', 'Administrator')
-                ";
-            }
-            cmd.Parameters.AddWithValue("@pwd", hash);
-            cmd.ExecuteNonQuery();
-        }
-
-        private static void SeedDefaultStaff()
-        {
-            using var connection = new SqliteConnection(ConnectionString);
-            connection.Open();
-            var check = connection.CreateCommand();
-            check.CommandText = "SELECT COUNT(*) FROM Users WHERE Username = 'staff'";
+            check.CommandText = "SELECT COUNT(*) FROM Users";
             if ((long)(check.ExecuteScalar() ?? 0) > 0) return;
 
-            var insert = connection.CreateCommand();
+            using var insert = connection.CreateCommand();
             insert.CommandText = @"
                 INSERT INTO Users (Username, Password, Role, FullName)
-                VALUES ('staff', @pwd, 'Staff', 'Staff Member')
+                VALUES
+                    ('admin', @adminPwd, 'Admin', 'Quản trị viên'),
+                    ('staff', @staffPwd, 'Staff', 'Nhân viên thu ngân')
             ";
-            insert.Parameters.AddWithValue("@pwd", PasswordHelper.Hash("staff123"));
+            insert.Parameters.AddWithValue("@adminPwd", PasswordHelper.Hash("admin123"));
+            insert.Parameters.AddWithValue("@staffPwd", PasswordHelper.Hash("staff123"));
             insert.ExecuteNonQuery();
         }
 
-        private static void SeedDefaultTables()
+        private static void SeedDefaultTables(SqliteConnection connection)
         {
-            using var connection = new SqliteConnection(ConnectionString);
-            connection.Open();
-            var check = connection.CreateCommand();
+            using var check = connection.CreateCommand();
             check.CommandText = "SELECT COUNT(*) FROM CafeTables";
             if ((long)(check.ExecuteScalar() ?? 0) > 0) return;
 
-            var insert = connection.CreateCommand();
+            using var insert = connection.CreateCommand();
             insert.CommandText = @"
                 INSERT INTO CafeTables (TableName, Status) VALUES ('Bàn 1', 'Empty');
                 INSERT INTO CafeTables (TableName, Status) VALUES ('Bàn 2', 'Empty');
@@ -185,15 +209,13 @@ namespace CafeManagement.Data
             insert.ExecuteNonQuery();
         }
 
-        private static void SeedDefaultMenuItems()
+        private static void SeedDefaultMenuItems(SqliteConnection connection)
         {
-            using var connection = new SqliteConnection(ConnectionString);
-            connection.Open();
-            var check = connection.CreateCommand();
+            using var check = connection.CreateCommand();
             check.CommandText = "SELECT COUNT(*) FROM MenuItems";
             if ((long)(check.ExecuteScalar() ?? 0) > 0) return;
 
-            var insert = connection.CreateCommand();
+            using var insert = connection.CreateCommand();
             insert.CommandText = @"
                 INSERT INTO MenuItems (Name, Price, Category, IsAvailable) VALUES ('Cà phê đen',     25000, 'Cà phê',   1);
                 INSERT INTO MenuItems (Name, Price, Category, IsAvailable) VALUES ('Cà phê sữa',     30000, 'Cà phê',   1);
