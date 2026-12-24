@@ -107,5 +107,43 @@ namespace CafeManagement.Repositories
             cmd.Parameters.AddWithValue("@excludeId", excludeId);
             return (long)(cmd.ExecuteScalar() ?? 0) > 0;
         }
+
+        public List<(string ItemName, int Quantity, long Price, long Subtotal, string Note)> GetOpenOrderItemsByTable(int tableId)
+        {
+            var items = new List<(string, int, long, long, string)>();
+
+            using var connection = Database.OpenConnection();
+            using var cmd = connection.CreateCommand();
+
+            cmd.CommandText = @"
+        SELECT
+            oi.MenuItemName,
+            oi.Quantity,
+            oi.Price,
+            (oi.Price * oi.Quantity),
+            COALESCE(oi.Note, '')
+        FROM OrderItems oi
+        JOIN Orders o ON oi.OrderId = o.Id
+        WHERE o.TableId = @tableId
+          AND o.Status = 'Open'
+        ORDER BY oi.Id ASC";
+
+            cmd.Parameters.AddWithValue("@tableId", tableId);
+
+            using var reader = cmd.ExecuteReader();
+
+            while (reader.Read())
+            {
+                items.Add((
+                    reader.GetString(0),
+                    reader.GetInt32(1),
+                    reader.GetInt64(2),
+                    reader.GetInt64(3),
+                    reader.GetString(4)
+                ));
+            }
+
+            return items;
+        }
     }
 }

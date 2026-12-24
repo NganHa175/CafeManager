@@ -30,8 +30,8 @@ namespace CafeManagement.Forms.Tables
         /// </summary>
         private void InitializeComponent()
         {
-            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
             pnlMain = new Panel();
             dgvTable = new DataGridView();
             Id = new DataGridViewTextBoxColumn();
@@ -80,27 +80,27 @@ namespace CafeManagement.Forms.Tables
             dgvTable.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvTable.BackgroundColor = Color.White;
             dgvTable.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
-            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle3.BackColor = Theme.HeaderBack;
-            dataGridViewCellStyle3.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            dataGridViewCellStyle3.ForeColor = Theme.TextMuted;
-            dataGridViewCellStyle3.Padding = new Padding(10, 0, 10, 0);
-            dataGridViewCellStyle3.SelectionBackColor = Theme.HeaderBack;
-            dataGridViewCellStyle3.SelectionForeColor = Theme.TextMuted;
-            dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
-            dgvTable.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle3;
+            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle1.BackColor = Color.FromArgb(246, 238, 228);
+            dataGridViewCellStyle1.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle1.ForeColor = Color.FromArgb(125, 108, 96);
+            dataGridViewCellStyle1.Padding = new Padding(10, 0, 10, 0);
+            dataGridViewCellStyle1.SelectionBackColor = Color.FromArgb(246, 238, 228);
+            dataGridViewCellStyle1.SelectionForeColor = Color.FromArgb(125, 108, 96);
+            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.False;
+            dgvTable.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
             dgvTable.ColumnHeadersHeight = 40;
             dgvTable.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgvTable.Columns.AddRange(new DataGridViewColumn[] { Id, TableName, Status });
-            dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle4.BackColor = Color.White;
-            dataGridViewCellStyle4.Font = new Font("Segoe UI", 9.5F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            dataGridViewCellStyle4.ForeColor = Color.FromArgb(52, 37, 30);
-            dataGridViewCellStyle4.Padding = new Padding(10, 0, 10, 0);
-            dataGridViewCellStyle4.SelectionBackColor = Theme.SelectedRow;
-            dataGridViewCellStyle4.SelectionForeColor = Color.FromArgb(52, 37, 30);
-            dataGridViewCellStyle4.WrapMode = DataGridViewTriState.False;
-            dgvTable.DefaultCellStyle = dataGridViewCellStyle4;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = Color.White;
+            dataGridViewCellStyle2.Font = new Font("Segoe UI", 9.5F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle2.ForeColor = Color.FromArgb(52, 37, 30);
+            dataGridViewCellStyle2.Padding = new Padding(10, 0, 10, 0);
+            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(250, 235, 218);
+            dataGridViewCellStyle2.SelectionForeColor = Color.FromArgb(52, 37, 30);
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
+            dgvTable.DefaultCellStyle = dataGridViewCellStyle2;
             dgvTable.Dock = DockStyle.Fill;
             dgvTable.EnableHeadersVisualStyles = false;
             dgvTable.GridColor = Color.FromArgb(232, 223, 212);
@@ -116,6 +116,7 @@ namespace CafeManagement.Forms.Tables
             dgvTable.Size = new Size(645, 392);
             dgvTable.TabIndex = 1;
             dgvTable.CellClick += dgvTable_CellClick;
+            dgvTable.CellDoubleClick += dgvTable_CellDoubleClick;
             dgvTable.CellFormatting += dgvTable_CellFormatting;
             // 
             // Id
@@ -183,7 +184,7 @@ namespace CafeManagement.Forms.Tables
             // 
             // btnUpdateTb
             // 
-            btnUpdateTb.BackColor = Theme.Caramel;
+            btnUpdateTb.BackColor = Color.FromArgb(193, 125, 60);
             btnUpdateTb.Cursor = Cursors.Hand;
             btnUpdateTb.FlatAppearance.BorderSize = 0;
             btnUpdateTb.FlatStyle = FlatStyle.Flat;
@@ -200,7 +201,7 @@ namespace CafeManagement.Forms.Tables
             // 
             // btnDeleteTb
             // 
-            btnDeleteTb.BackColor = Theme.Danger;
+            btnDeleteTb.BackColor = Color.FromArgb(192, 57, 43);
             btnDeleteTb.Cursor = Cursors.Hand;
             btnDeleteTb.FlatAppearance.BorderSize = 0;
             btnDeleteTb.FlatStyle = FlatStyle.Flat;
@@ -217,7 +218,7 @@ namespace CafeManagement.Forms.Tables
             // 
             // btnAddTb
             // 
-            btnAddTb.BackColor = Theme.Caramel;
+            btnAddTb.BackColor = Color.FromArgb(193, 125, 60);
             btnAddTb.Cursor = Cursors.Hand;
             btnAddTb.FlatAppearance.BorderSize = 0;
             btnAddTb.FlatStyle = FlatStyle.Flat;
@@ -382,7 +383,7 @@ namespace CafeManagement.Forms.Tables
             // 
             AutoScaleDimensions = new SizeF(10F, 25F);
             AutoScaleMode = AutoScaleMode.Font;
-            BackColor = Theme.Cream;
+            BackColor = Color.FromArgb(250, 246, 240);
             ClientSize = new Size(1000, 562);
             Controls.Add(pnlMain);
             Controls.Add(pnlBottom);
