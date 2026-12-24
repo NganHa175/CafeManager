@@ -76,10 +76,14 @@ namespace CafeManagement.Forms.Statistics
             dtpTo.Font = Theme.MakeFont(9.5f);
             dtpTo.Margin = new Padding(0, 2, 14, 6);
 
-            void StyleBtn(Button b, string text, int width, Color back, Color fore)
+            void StyleBtn(Button b, string text, Color back, Color fore)
             {
                 b.Text = text;
-                b.Size = new Size(width, 30);
+                b.AutoSize = true;
+                b.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+                b.MinimumSize = new Size(0, 34);
+                b.Padding = new Padding(10, 0, 10, 0);
+                b.TextAlign = ContentAlignment.MiddleCenter;
                 b.Margin = new Padding(0, 0, 8, 6);
                 b.BackColor = back;
                 b.ForeColor = fore;
@@ -89,12 +93,12 @@ namespace CafeManagement.Forms.Statistics
                 b.Cursor = Cursors.Hand;
             }
 
-            StyleBtn(btnFilter, "Lọc dữ liệu", 95, Theme.Caramel, Color.White);
-            StyleBtn(btnRefresh, "Làm mới", 84, Color.FromArgb(230, 222, 212), Theme.TextDark);
-            StyleBtn(btnToday, "Hôm nay", 88, Color.FromArgb(240, 232, 222), Theme.TextDark);
-            StyleBtn(btnLast7Days, "7 ngày qua", 92, Color.FromArgb(240, 232, 222), Theme.TextDark);
-            StyleBtn(btnThisMonth, "Tháng này", 94, Color.FromArgb(240, 232, 222), Theme.TextDark);
-            StyleBtn(btnExportCsv, "Xuất CSV", 90, Color.FromArgb(46, 125, 50), Color.White);
+            StyleBtn(btnFilter, "Lọc dữ liệu", Theme.Caramel, Color.White);
+            StyleBtn(btnRefresh, "Làm mới", Color.FromArgb(230, 222, 212), Theme.TextDark);
+            StyleBtn(btnToday, "Hôm nay", Color.FromArgb(240, 232, 222), Theme.TextDark);
+            StyleBtn(btnLast7Days, "7 ngày qua", Color.FromArgb(240, 232, 222), Theme.TextDark);
+            StyleBtn(btnThisMonth, "Tháng này", Color.FromArgb(240, 232, 222), Theme.TextDark);
+            StyleBtn(btnExportCsv, "Xuất CSV", Color.FromArgb(46, 125, 50), Color.White);
 
             // 3. Khởi tạo & xếp 3 thẻ KPI
             tlpKpi.Dock = DockStyle.Top;
@@ -132,7 +136,7 @@ namespace CafeManagement.Forms.Statistics
 
             // Bên phải: Top món bán chạy
             pnlTopItemsWrapper.Dock = DockStyle.Right;
-            pnlTopItemsWrapper.Width = 340;
+            pnlTopItemsWrapper.Width = 360;
             pnlTopItemsWrapper.Padding = new Padding(12, 0, 0, 0);
             pnlTopItemsWrapper.BackColor = Color.Transparent;
 
@@ -171,7 +175,9 @@ namespace CafeManagement.Forms.Statistics
             dgvTopItems.EnableHeadersVisualStyles = false;
             dgvTopItems.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(246, 238, 228);
             dgvTopItems.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.FromArgb(125, 108, 96);
+            dgvTopItems.ColumnHeadersDefaultCellStyle.Padding = new Padding(6, 0, 6, 0);
             dgvTopItems.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
+            dgvTopItems.DefaultCellStyle.Padding = new Padding(6, 0, 6, 0);
             dgvTopItems.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvTopItems.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgvTopItems.ColumnHeadersHeight = 36;
@@ -214,7 +220,9 @@ namespace CafeManagement.Forms.Statistics
             dgvStatistics.GridColor = Theme.Border;
             dgvStatistics.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
             dgvStatistics.EnableHeadersVisualStyles = false;
+            dgvStatistics.ColumnHeadersDefaultCellStyle.Padding = new Padding(8, 0, 8, 0);
             dgvStatistics.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
+            dgvStatistics.DefaultCellStyle.Padding = new Padding(8, 0, 8, 0);
             dgvStatistics.RowHeadersVisible = false;
             dgvStatistics.AllowUserToAddRows = false;
             dgvStatistics.AllowUserToDeleteRows = false;
@@ -257,12 +265,48 @@ namespace CafeManagement.Forms.Statistics
                 DataTable dt = _repo.GetPaidOrders(dtpFrom.Value, dtpTo.Value);
                 dgvStatistics.DataSource = dt;
 
-                if (dgvStatistics.Columns["Tổng Tiền"] != null)
+                if (dgvStatistics.Columns["Mã Đơn"] != null)
                 {
-                    var col = dgvStatistics.Columns["Tổng Tiền"];
+                    dgvStatistics.Columns["Mã Đơn"].FillWeight = 9;
+                    dgvStatistics.Columns["Mã Đơn"].MinimumWidth = 60;
+                }
+                if (dgvStatistics.Columns["Tên Bàn"] != null)
+                {
+                    dgvStatistics.Columns["Tên Bàn"].FillWeight = 13;
+                    dgvStatistics.Columns["Tên Bàn"].MinimumWidth = 76;
+                }
+                if (dgvStatistics.Columns["Thu Ngân"] != null)
+                {
+                    dgvStatistics.Columns["Thu Ngân"].FillWeight = 17;
+                    dgvStatistics.Columns["Thu Ngân"].MinimumWidth = 96;
+                }
+                if (dgvStatistics.Columns["Phương Thức"] != null)
+                {
+                    dgvStatistics.Columns["Phương Thức"].FillWeight = 14;
+                    dgvStatistics.Columns["Phương Thức"].MinimumWidth = 92;
+                }
+                if (dgvStatistics.Columns["Giảm Giá"] != null)
+                {
+                    var col = dgvStatistics.Columns["Giảm Giá"];
+                    col.FillWeight = 12;
+                    col.MinimumWidth = 76;
                     col.DefaultCellStyle.Format = "N0";
                     col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
                     col.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+                }
+                if (dgvStatistics.Columns["Tổng Tiền"] != null)
+                {
+                    var col = dgvStatistics.Columns["Tổng Tiền"];
+                    col.FillWeight = 14;
+                    col.MinimumWidth = 88;
+                    col.DefaultCellStyle.Format = "N0";
+                    col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                    col.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+                }
+                if (dgvStatistics.Columns["Ngày Thanh Toán"] != null)
+                {
+                    dgvStatistics.Columns["Ngày Thanh Toán"].FillWeight = 21;
+                    dgvStatistics.Columns["Ngày Thanh Toán"].MinimumWidth = 142;
                 }
 
                 dgvStatistics.ClearSelection();
@@ -275,19 +319,21 @@ namespace CafeManagement.Forms.Statistics
 
                 if (dgvTopItems.Columns["Tên Món"] != null)
                 {
-                    dgvTopItems.Columns["Tên Món"].FillWeight = 44;
+                    dgvTopItems.Columns["Tên Món"].FillWeight = 38;
                 }
                 if (dgvTopItems.Columns["Đã Bán"] != null)
                 {
                     var col = dgvTopItems.Columns["Đã Bán"];
-                    col.FillWeight = 24;
+                    col.FillWeight = 25;
+                    col.MinimumWidth = 78;
                     col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
                     col.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
                 }
                 if (dgvTopItems.Columns["Doanh Thu"] != null)
                 {
                     var col = dgvTopItems.Columns["Doanh Thu"];
-                    col.FillWeight = 32;
+                    col.FillWeight = 37;
+                    col.MinimumWidth = 104;
                     col.DefaultCellStyle.Format = "N0";
                     col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
                     col.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
@@ -364,6 +410,7 @@ namespace CafeManagement.Forms.Statistics
 
             g.DrawLine(axisPen, padLeft, padTop + chartH, padLeft + chartW, padTop + chartH);
 
+            int labelStep = Math.Max(1, (int)Math.Ceiling(count / 10.0));
             for (int i = 0; i < count; i++)
             {
                 DataRow row = _dailyRevenue.Rows[i];
@@ -379,12 +426,15 @@ namespace CafeManagement.Forms.Statistics
 
                 g.FillRectangle(barBrush, x, y, barW, barH);
 
-                string valText = $"{val:N0}";
-                SizeF valSize = g.MeasureString(valText, valFont);
-                g.DrawString(valText, valFont, textBrush, x + barW / 2f, y - valSize.Height - 8, sf);
+                if (i % labelStep == 0 || i == count - 1)
+                {
+                    string valText = $"{val:N0}";
+                    SizeF valSize = g.MeasureString(valText, valFont);
+                    g.DrawString(valText, valFont, textBrush, x + barW / 2f, y - valSize.Height - 8, sf);
 
-                g.DrawString(dateLabel, labelFont, mutedBrush2,
-                    x + barW / 2f, padTop + chartH + 6, sf);
+                    g.DrawString(dateLabel, labelFont, mutedBrush2,
+                        x + barW / 2f, padTop + chartH + 6, sf);
+                }
             }
         }
 
@@ -405,11 +455,12 @@ namespace CafeManagement.Forms.Statistics
             try
             {
                 DataTable dtDetails = _repo.GetOrderDetails(orderId);
+                OrderPrintInfo? printInfo = _repo.GetOrderPrintInfo(orderId);
 
                 using var popup = new Form
                 {
                     Text = $"Chi tiết hóa đơn #{orderId}",
-                    Size = new Size(580, 410),
+                    Size = new Size(660, 430),
                     StartPosition = FormStartPosition.CenterParent,
                     FormBorderStyle = FormBorderStyle.FixedDialog,
                     MaximizeBox = false,
@@ -459,9 +510,22 @@ namespace CafeManagement.Forms.Statistics
                             MenuItemName = row["Tên Món"]?.ToString() ?? "",
                             Quantity = Convert.ToInt32(row["SL"]),
                             Price = Convert.ToInt64(row["Đơn Giá"]),
+                            Note = dtDetails.Columns.Contains("Ghi Chú") ? (row["Ghi Chú"]?.ToString() ?? "") : "",
                         });
                     }
-                    ReceiptPrinter.ShowPreview(popup, orderId, tableName, paidAt, receiptItems, orderTotal);
+
+                    ReceiptPrinter.ShowPreview(
+                        popup,
+                        orderId,
+                        printInfo?.TableName ?? tableName,
+                        printInfo?.PaidAt ?? paidAt,
+                        receiptItems,
+                        printInfo?.TotalAmount ?? orderTotal,
+                        printInfo?.CashGiven,
+                        printInfo?.PaymentMethod ?? "Cash",
+                        printInfo?.CashierName,
+                        printInfo?.DiscountPercent ?? 0,
+                        printInfo?.DiscountAmount ?? 0);
                 };
 
                 var btnClosePopup = new Button
@@ -505,11 +569,21 @@ namespace CafeManagement.Forms.Statistics
 
         private void btnExportCsv_Click(object? sender, EventArgs e)
         {
-            if (dgvStatistics.Rows.Count == 0)
+            if (dgvStatistics.DataSource is not DataTable dt || dt.Rows.Count == 0)
             {
                 ToastForm.Warning("Không có dữ liệu để xuất CSV!");
                 return;
             }
+
+            long totalRevenue = 0;
+            foreach (DataRow row in dt.Rows)
+                totalRevenue += Convert.ToInt64(row["Tổng Tiền"]);
+            int orderCount = dt.Rows.Count;
+            long avgRevenue = orderCount > 0 ? totalRevenue / orderCount : 0;
+
+            using var previewDlg = new RevenueExportPreviewDialog(
+                dt.Copy(), dtpFrom.Value, dtpTo.Value, totalRevenue, orderCount, avgRevenue);
+            if (previewDlg.ShowDialog(this) != DialogResult.OK) return;
 
             using var sfd = new SaveFileDialog
             {

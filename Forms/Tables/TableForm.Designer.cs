@@ -1,5 +1,3 @@
-using CafeManagement.Helpers;
-
 namespace CafeManagement.Forms.Tables
 {
     partial class TableForm

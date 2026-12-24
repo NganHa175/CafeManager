@@ -3,7 +3,6 @@ using CafeManagement.Models;
 using CafeManagement.Repositories;
 using System;
 using System.Windows.Forms;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.StartPanel;
 
 namespace CafeManagement.Forms.Users
 {
@@ -88,8 +87,8 @@ namespace CafeManagement.Forms.Users
                 var users = _userRepository.GetAllUsers();
                 UserData.DataSource = users;
                 UserData.ClearSelection();
-                int adminCount = users.Count(u => u.Role == "Admin");
-                int staffCount = users.Count(u => u.Role != "Admin");
+                int adminCount = users.Count(u => string.Equals(u.Role, RoleAdmin, StringComparison.OrdinalIgnoreCase));
+                int staffCount = users.Count - adminCount;
                 lblUserCount.Text = $"{users.Count} tài khoản ({adminCount} Quản trị, {staffCount} Nhân viên)";
             }
             catch (Exception ex)
@@ -203,16 +202,22 @@ namespace CafeManagement.Forms.Users
         {
             if (!CheckAdminPermission()) return;
 
+            if (_selectedUserId == 0)
+            {
+                ShowWarning("Vui lòng chọn một tài khoản trên bảng trước khi đổi mật khẩu!");
+                return;
+            }
+
             if (!ValidateUsernameAndPassword(AccountNameTB.Text, PasswordTB.Text, passwordRequired: true)) return;
 
-            if (_userRepository.ChangePassword(AccountNameTB.Text, PasswordTB.Text))
+            if (_userRepository.ChangePasswordById(_selectedUserId, PasswordTB.Text))
             {
                 ShowInfo("Đổi mật khẩu thành công!");
                 RefreshAfterChange();
             }
             else
             {
-                ShowError("Đổi mật khẩu thất bại! Kiểm tra lại tên tài khoản.");
+                ShowError("Đổi mật khẩu thất bại!");
             }
         }
 

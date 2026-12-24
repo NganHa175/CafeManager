@@ -357,7 +357,20 @@ namespace CafeManagement.Forms.Orders
             }
 
             bool willCancelOrder = _currentItems.Count <= 1;
-            if (willCancelOrder && !ConfirmCancelLastItem()) return;
+            if (willCancelOrder)
+            {
+                if (!ConfirmCancelLastItem()) return;
+            }
+            else
+            {
+                var confirm = MessageBox.Show(
+                    $"Bạn có chắc chắn muốn xóa món {item.MenuItemName} khỏi đơn không?",
+                    "Xác nhận xóa món",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question
+                );
+                if (confirm != DialogResult.Yes) return;
+            }
 
             try
             {

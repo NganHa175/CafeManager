@@ -14,7 +14,6 @@ namespace CafeManagement.Forms.Tables
         public TableForm()
         {
             InitializeComponent();
-            dgvTable.CellDoubleClick += dgvTable_CellDoubleClick;
         }
 
         public void LoadData()
@@ -127,7 +126,7 @@ namespace CafeManagement.Forms.Tables
                 string status = cbbStatus.SelectedItem?.ToString() ?? "Empty";
                 if (!string.Equals(status, "Empty", StringComparison.OrdinalIgnoreCase))
                 {
-                    ToastForm.Warning("Bàn mới tạo phải ở trạng thái Empty (Occupied được cập nhật tự động khi có đơn).");
+                    ToastForm.Warning("Bàn mới tạo phải ở trạng thái Trống (Đang dùng được cập nhật tự động khi có đơn).");
                     cbbStatus.SelectedItem = "Empty";
                     return;
                 }
@@ -177,14 +176,14 @@ namespace CafeManagement.Forms.Tables
 
                 if (hasOpenOrder && !string.Equals(newStatus, "Occupied", StringComparison.OrdinalIgnoreCase))
                 {
-                    ToastForm.Warning("Bàn đang có đơn chưa thanh toán. Vui lòng thanh toán hoặc hủy đơn ở mục Orders.");
+                    ToastForm.Warning("Bàn đang có đơn chưa thanh toán. Vui lòng thanh toán hoặc hủy đơn ở mục Đơn hàng.");
                     cbbStatus.SelectedItem = "Occupied";
                     return;
                 }
 
                 if (!hasOpenOrder && string.Equals(newStatus, "Occupied", StringComparison.OrdinalIgnoreCase))
                 {
-                    ToastForm.Warning("Không thể tự chuyển sang Occupied khi bàn chưa có đơn ở mục Orders.");
+                    ToastForm.Warning("Không thể tự chuyển sang Đang dùng khi bàn chưa có đơn ở mục Đơn hàng.");
                     cbbStatus.SelectedItem = "Empty";
                     return;
                 }
@@ -262,7 +261,7 @@ namespace CafeManagement.Forms.Tables
                 dgvTable.DataSource = lsTables;
                 dgvTable.ClearSelection();
 
-                lbTbCount.Text = $"{lsTables.Count} tables";
+                UpdateTableCountLabel();
                 tableSelected = null;
                 BindData(null);
             }
@@ -312,9 +311,8 @@ namespace CafeManagement.Forms.Tables
             popup.ShowDialog(this);
         }
     }
-}
 
-internal sealed class OrderQuickViewDialog : Form
+    internal sealed class OrderQuickViewDialog : Form
 {
     public OrderQuickViewDialog(
         string tableName,
@@ -496,4 +494,5 @@ internal sealed class OrderQuickViewDialog : Form
         Controls.Add(pnlFooter);
         Controls.Add(pnlHeader);
     }
+}
 }

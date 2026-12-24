@@ -1,4 +1,3 @@
-using CafeManagement.Helpers;
 namespace CafeManagement.Forms.Users
 {
     partial class UserForm
