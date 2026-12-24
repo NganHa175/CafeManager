@@ -19,7 +19,7 @@
 | 1 | 23520998 | Trần Hà Ngân | Nhóm trưởng, Kiến trúc hệ thống (`Database`, `Auth`, `MainForm`, `Helpers`), Module Thực đơn (`Menu`), Module Đơn hàng (`Orders`), tích hợp & kiểm thử | [@NganHa175](https://github.com/NganHa175) |
 | 2 | 25521336 | Võ Nguyệt Nhi | Module Quản lý bàn (`Tables`), giao diện xem nhanh món đang gọi | [@Melisalive](https://github.com/Melisalive) |
 | 3 | 25521473 | Nguyễn Ngọc Diễm Phương | Module Quản lý tài khoản (`Users`), kiểm tra bảo mật & giao diện người dùng | [@NguyenNgocDiemPhuong](https://github.com/NguyenNgocDiemPhuong) |
-| 4 | *[MSSV 4]* | *[Họ và tên thành viên 4]* | Module Thống kê doanh thu (`Statistics`) | [@haohuyen123nt-alt](https://github.com/haohuyen123nt-alt) |
+| 4 | *25520499* | *Đàng Ngọc Huyền Hảo* | Module Thống kê doanh thu (`Statistics`) | [@haohuyen123nt-alt](https://github.com/haohuyen123nt-alt) |
 
 ## 🛠️ Công nghệ sử dụng (Tech Stack)
 - **Ngôn ngữ lập trình:** C# (.NET 8.0)
@@ -55,11 +55,15 @@
 
 | Màn hình Đăng nhập | Màn hình Chính & Thực đơn |
 | :---: | :---: |
-| ![Login](link-anh-login.png) | ![Menu](link-anh-menu.png) |
+|<img width="571" height="351" alt="image" src="https://github.com/user-attachments/assets/8f9e754f-5905-4118-8bb7-dc027dd93d94" />
+ | <img width="758" height="452" alt="image" src="https://github.com/user-attachments/assets/33942914-10f7-4505-a5e4-dbf55c425b19" />
+ |
 
 | Quản lý Đơn hàng & Thanh toán | Thống kê Báo cáo |
 | :---: | :---: |
-| ![Orders](link-anh-orders.png) | ![Statistics](link-anh-statistics.png) |
+| <img width="761" height="458" alt="image" src="https://github.com/user-attachments/assets/14f7d45f-9175-46ca-bb2d-75c827a0970c" />
+ | <img width="828" height="459" alt="image" src="https://github.com/user-attachments/assets/bd360a33-3f3a-468c-8e24-b7b87fb50c5d" />
+ |
 
 ## 🚀 Hướng dẫn cài đặt và chạy dự án (Installation)
 1. **Clone repository về máy (hoặc giải nén file `.zip` nộp kèm):**
