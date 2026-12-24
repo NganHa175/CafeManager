@@ -15,6 +15,8 @@ namespace CafeManagement.Forms.Statistics
     {
         private readonly StatisticsRepository _repo = new StatisticsRepository();
         private DataTable _dailyRevenue = new DataTable();
+        private DateTime _loadedFromDate;
+        private DateTime _loadedToDate;
 
         public StatisticsForm()
         {
@@ -256,14 +258,18 @@ namespace CafeManagement.Forms.Statistics
         {
             try
             {
-                if (dtpFrom.Value.Date > dtpTo.Value.Date)
+                DateTime fromDate = dtpFrom.Value;
+                DateTime toDate = dtpTo.Value;
+                if (fromDate.Date > toDate.Date)
                 {
                     ToastForm.Warning("Ngày bắt đầu không được lớn hơn ngày kết thúc!");
                     return;
                 }
 
-                DataTable dt = _repo.GetPaidOrders(dtpFrom.Value, dtpTo.Value);
+                DataTable dt = _repo.GetPaidOrders(fromDate, toDate);
                 dgvStatistics.DataSource = dt;
+                _loadedFromDate = fromDate;
+                _loadedToDate = toDate;
 
                 if (dgvStatistics.Columns["Mã Đơn"] != null)
                 {
@@ -582,7 +588,7 @@ namespace CafeManagement.Forms.Statistics
             long avgRevenue = orderCount > 0 ? totalRevenue / orderCount : 0;
 
             using var previewDlg = new RevenueExportPreviewDialog(
-                dt.Copy(), dtpFrom.Value, dtpTo.Value, totalRevenue, orderCount, avgRevenue);
+                dt.Copy(), _loadedFromDate, _loadedToDate, totalRevenue, orderCount, avgRevenue);
             if (previewDlg.ShowDialog(this) != DialogResult.OK) return;
 
             using var sfd = new SaveFileDialog
