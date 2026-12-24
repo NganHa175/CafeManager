@@ -1,8 +1,9 @@
-using System;
-using System.Windows.Forms;
+using CafeManagement.Helpers;
 using CafeManagement.Models;
 using CafeManagement.Repositories;
-using CafeManagement.Helpers;
+using System;
+using System.Windows.Forms;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.StartPanel;
 
 namespace CafeManagement.Forms.Users
 {
@@ -141,11 +142,7 @@ namespace CafeManagement.Forms.Users
         {
             if (!CheckAdminPermission()) return;
 
-            if (string.IsNullOrWhiteSpace(AccountNameTB.Text) || string.IsNullOrWhiteSpace(PasswordTB.Text))
-            {
-                ShowWarning("Vui lòng nhập đầy đủ Tài khoản và Mật khẩu!");
-                return;
-            }
+            if (!ValidateUsernameAndPassword(AccountNameTB.Text, PasswordTB.Text, passwordRequired: true)) return;
 
             if (_userRepository.AddUser(BuildUserFromInputs()))
             {
@@ -168,6 +165,8 @@ namespace CafeManagement.Forms.Users
                 ShowWarning("Vui lòng chọn một tài khoản trên bảng trước khi sửa!");
                 return;
             }
+
+            if (!ValidateUsernameAndPassword(AccountNameTB.Text, PasswordTB.Text, passwordRequired: false)) return;
 
             if (_userRepository.IsUsernameTakenByOther(AccountNameTB.Text, _selectedUserId))
             {
@@ -204,11 +203,7 @@ namespace CafeManagement.Forms.Users
         {
             if (!CheckAdminPermission()) return;
 
-            if (string.IsNullOrWhiteSpace(AccountNameTB.Text) || string.IsNullOrWhiteSpace(PasswordTB.Text))
-            {
-                ShowWarning("Vui lòng nhập tài khoản và mật khẩu mới!");
-                return;
-            }
+            if (!ValidateUsernameAndPassword(AccountNameTB.Text, PasswordTB.Text, passwordRequired: true)) return;
 
             if (_userRepository.ChangePassword(AccountNameTB.Text, PasswordTB.Text))
             {
@@ -229,6 +224,12 @@ namespace CafeManagement.Forms.Users
             if (_selectedUserId == 0)
             {
                 ShowWarning("Vui lòng chọn tài khoản cần xóa trên bảng!");
+                return;
+            }
+
+            if (_selectedUserId == _currentUserId && _currentUserId != 0)
+            {
+                ShowWarning("Không thể tự xóa tài khoản đang đăng nhập!");
                 return;
             }
 
@@ -285,6 +286,37 @@ namespace CafeManagement.Forms.Users
             PasswordTB.Text = "";
             UsernameDisplayTB.Text = "";
             cbbRole.SelectedIndex = 0;
+        }
+
+        private bool ValidateUsernameAndPassword(string username, string password, bool passwordRequired)
+        {
+            if (string.IsNullOrWhiteSpace(username) || username.Trim().Any(char.IsWhiteSpace))
+            {
+                ShowWarning("Tên đăng nhập không được để trống và không chứa khoảng trắng.");
+                return false;
+            }
+
+            if (passwordRequired || !string.IsNullOrEmpty(password))
+            {
+                if (password.Length < 4 || password.Any(char.IsWhiteSpace))
+                {
+                    ShowWarning("Mật khẩu phải có ít nhất 4 ký tự và không chứa khoảng trắng.");
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape)
+            {
+                ClearFields();
+                UserData.ClearSelection();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
         }
     }
 }
