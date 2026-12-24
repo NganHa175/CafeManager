@@ -36,6 +36,14 @@ namespace CafeManagement.Forms.Statistics
                 DataTable dt = _repo.GetPaidOrders(dtpFrom.Value, dtpTo.Value);
                 dgvStatistics.DataSource = dt;
 
+                if (dgvStatistics.Columns["Giảm Giá"] != null)
+                {
+                    var col = dgvStatistics.Columns["Giảm Giá"];
+                    col.DefaultCellStyle.Format = "N0";
+                    col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                    col.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+                }
+
                 if (dgvStatistics.Columns["Tổng Tiền"] != null)
                 {
                     var col = dgvStatistics.Columns["Tổng Tiền"];
@@ -77,6 +85,11 @@ namespace CafeManagement.Forms.Statistics
         private void btnRefresh_Click(object? sender, EventArgs e)
         {
             ResetFilter();
+        }
+
+        private void StatisticsForm_Load_1(object sender, EventArgs e)
+        {
+
         }
     }
 }
