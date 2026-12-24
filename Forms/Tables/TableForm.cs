@@ -95,6 +95,9 @@ namespace CafeManagement.Forms.Tables
                     "Occupied" => Theme.Warning,
                     _ => Theme.TextMuted,
                 };
+
+                e.Value = status == "Empty" ? "Trống" : "Đang dùng";
+                e.FormattingApplied = true;
             }
         }
 
@@ -125,7 +128,7 @@ namespace CafeManagement.Forms.Tables
                     Status = "Empty",
                 };
                 _tableRepo.Add(table);
-                ToastForm.Success("Table added successfully!");
+                ToastForm.Success("Thêm bàn thành công!");
                 LoadData();
             }
             catch (Exception ex)
@@ -147,7 +150,7 @@ namespace CafeManagement.Forms.Tables
             {
                 if (tableSelected == null)
                 {
-                    ToastForm.Warning("Please select a table to update.");
+                    ToastForm.Warning("Vui lòng chọn một bàn để cập nhật.");
                     return;
                 }
 
@@ -183,7 +186,7 @@ namespace CafeManagement.Forms.Tables
                     Status = newStatus,
                 };
                 _tableRepo.Update(table);
-                ToastForm.Success("Table updated successfully!");
+                ToastForm.Success("Cập nhật bàn thành công!");
                 LoadData();
             }
             catch (Exception ex)
@@ -205,7 +208,7 @@ namespace CafeManagement.Forms.Tables
             {
                 if (tableSelected == null)
                 {
-                    ToastForm.Warning("Please select a table to delete.");
+                    ToastForm.Warning("Vui lòng chọn một bàn để xóa.");
                     return;
                 }
 
@@ -217,15 +220,15 @@ namespace CafeManagement.Forms.Tables
                 }
 
                 var confirm = MessageBox.Show(
-                    "Are you sure you want to delete this table?",
-                    "Confirm Delete",
+                    "Bạn có chắc chắn muốn xóa bàn này không?",
+                    "Xác nhận xóa",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Warning
                 );
                 if (confirm == DialogResult.Yes)
                 {
                     _tableRepo.Delete(tableSelected);
-                    ToastForm.Success("Table deleted successfully!");
+                    ToastForm.Success("Xóa bàn thành công!");
                     LoadData();
                 }
             }
