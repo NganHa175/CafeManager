@@ -1,7 +1,9 @@
-using System;
-using System.Windows.Forms;
+using CafeManagement.Helpers;
 using CafeManagement.Models;
 using CafeManagement.Repositories;
+using System;
+using System.Windows.Forms;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.StartPanel;
 
 namespace CafeManagement.Forms.Users
 {
@@ -47,7 +49,7 @@ namespace CafeManagement.Forms.Users
             AccountNameTB.Enabled = enabled;
             PasswordTB.Enabled = enabled;
             UsernameDisplayTB.Enabled = enabled;
-            UsernameCB.Enabled = enabled;
+            cbbRole.Enabled = enabled;
             AddButton.Enabled = enabled;
             ChangeButton.Enabled = enabled;
             ChangePasswordButton.Enabled = enabled;
@@ -57,13 +59,13 @@ namespace CafeManagement.Forms.Users
         // ===================== HÀM TIỆN ÍCH HIỂN THỊ THÔNG BÁO =====================
 
         private static void ShowInfo(string message) =>
-            MessageBox.Show(message, "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            ToastForm.Success(message);
 
         private static void ShowWarning(string message) =>
-            MessageBox.Show(message, "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            ToastForm.Warning(message);
 
         private static void ShowError(string message) =>
-            MessageBox.Show(message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            ToastForm.Error(message);
 
         // ===================== PHÂN QUYỀN =====================
 
@@ -86,7 +88,9 @@ namespace CafeManagement.Forms.Users
                 var users = _userRepository.GetAllUsers();
                 UserData.DataSource = users;
                 UserData.ClearSelection();
-                lblUserCount.Text = $"{users.Count} users";
+                int adminCount = users.Count(u => u.Role == "Admin");
+                int staffCount = users.Count(u => u.Role != "Admin");
+                lblUserCount.Text = $"{users.Count} tài khoản ({adminCount} Quản trị, {staffCount} Nhân viên)";
             }
             catch (Exception ex)
             {
@@ -96,11 +100,11 @@ namespace CafeManagement.Forms.Users
 
         private void LoadRoleComboBox()
         {
-            UsernameCB.DropDownStyle = ComboBoxStyle.DropDownList; // chỉ cho chọn, không cho gõ tay
-            UsernameCB.Items.Clear();
-            UsernameCB.Items.Add(RoleAdmin);
-            UsernameCB.Items.Add(RoleStaff);
-            UsernameCB.SelectedIndex = 0;
+            cbbRole.DropDownStyle = ComboBoxStyle.DropDownList; // chỉ cho chọn, không cho gõ tay
+            cbbRole.Items.Clear();
+            cbbRole.Items.Add(RoleAdmin);
+            cbbRole.Items.Add(RoleStaff);
+            cbbRole.SelectedIndex = 0;
         }
 
         // ===================== CHỌN DÒNG TRÊN BẢNG =====================
@@ -123,7 +127,7 @@ namespace CafeManagement.Forms.Users
                 AccountNameTB.Text = selectedUser.Username;
                 PasswordTB.Text = "";
                 UsernameDisplayTB.Text = selectedUser.FullName;
-                UsernameCB.SelectedItem = selectedUser.Role;
+                cbbRole.SelectedItem = selectedUser.Role;
             }
             else
             {
@@ -138,11 +142,7 @@ namespace CafeManagement.Forms.Users
         {
             if (!CheckAdminPermission()) return;
 
-            if (string.IsNullOrWhiteSpace(AccountNameTB.Text) || string.IsNullOrWhiteSpace(PasswordTB.Text))
-            {
-                ShowWarning("Vui lòng nhập đầy đủ Tài khoản và Mật khẩu!");
-                return;
-            }
+            if (!ValidateUsernameAndPassword(AccountNameTB.Text, PasswordTB.Text, passwordRequired: true)) return;
 
             if (_userRepository.AddUser(BuildUserFromInputs()))
             {
@@ -166,13 +166,15 @@ namespace CafeManagement.Forms.Users
                 return;
             }
 
+            if (!ValidateUsernameAndPassword(AccountNameTB.Text, PasswordTB.Text, passwordRequired: false)) return;
+
             if (_userRepository.IsUsernameTakenByOther(AccountNameTB.Text, _selectedUserId))
             {
                 ShowError("Tên tài khoản đã tồn tại! Vui lòng chọn tên khác.");
                 return;
             }
 
-            string newRole = UsernameCB.SelectedItem?.ToString() ?? RoleStaff;
+            string newRole = cbbRole.SelectedItem?.ToString() ?? RoleStaff;
             if (string.Equals(_selectedUserRole, RoleAdmin, StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(newRole, RoleAdmin, StringComparison.OrdinalIgnoreCase)
                 && _userRepository.CountAdmins() <= 1)
@@ -201,11 +203,7 @@ namespace CafeManagement.Forms.Users
         {
             if (!CheckAdminPermission()) return;
 
-            if (string.IsNullOrWhiteSpace(AccountNameTB.Text) || string.IsNullOrWhiteSpace(PasswordTB.Text))
-            {
-                ShowWarning("Vui lòng nhập tài khoản và mật khẩu mới!");
-                return;
-            }
+            if (!ValidateUsernameAndPassword(AccountNameTB.Text, PasswordTB.Text, passwordRequired: true)) return;
 
             if (_userRepository.ChangePassword(AccountNameTB.Text, PasswordTB.Text))
             {
@@ -226,6 +224,12 @@ namespace CafeManagement.Forms.Users
             if (_selectedUserId == 0)
             {
                 ShowWarning("Vui lòng chọn tài khoản cần xóa trên bảng!");
+                return;
+            }
+
+            if (_selectedUserId == _currentUserId && _currentUserId != 0)
+            {
+                ShowWarning("Không thể tự xóa tài khoản đang đăng nhập!");
                 return;
             }
 
@@ -263,7 +267,7 @@ namespace CafeManagement.Forms.Users
                 Username = AccountNameTB.Text.Trim(),
                 Password = PasswordTB.Text,
                 FullName = UsernameDisplayTB.Text.Trim(),
-                Role = UsernameCB.SelectedItem?.ToString() ?? RoleStaff
+                Role = cbbRole.SelectedItem?.ToString() ?? RoleStaff
             };
         }
 
@@ -281,19 +285,38 @@ namespace CafeManagement.Forms.Users
             AccountNameTB.Text = "";
             PasswordTB.Text = "";
             UsernameDisplayTB.Text = "";
-            UsernameCB.SelectedIndex = 0;
+            cbbRole.SelectedIndex = 0;
         }
 
-        // Giữ nguyên các hàm sự kiện trống tránh lỗi liên kết Designer
-        private void AccountLabel_Click(object sender, EventArgs e) { }
-        private void PasswordLabel_Click(object sender, EventArgs e) { }
-        private void UsernameDisplayLabel_Click(object sender, EventArgs e) { }
-        private void AuthorityLabel_Click(object sender, EventArgs e) { }
-        private void AccountNameTB_TextChanged(object sender, EventArgs e) { }
-        private void PasswordTB_TextChanged(object sender, EventArgs e) { }
-        private void UsernameDisplayTB_TextChanged(object sender, EventArgs e) { }
-        private void UsernameCB_SelectedIndexChanged(object sender, EventArgs e) { }
-        private void CoffeeLabel_Click(object sender, EventArgs e) { }
-        private void UserData_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
+        private bool ValidateUsernameAndPassword(string username, string password, bool passwordRequired)
+        {
+            if (string.IsNullOrWhiteSpace(username) || username.Trim().Any(char.IsWhiteSpace))
+            {
+                ShowWarning("Tên đăng nhập không được để trống và không chứa khoảng trắng.");
+                return false;
+            }
+
+            if (passwordRequired || !string.IsNullOrEmpty(password))
+            {
+                if (password.Length < 4 || password.Any(char.IsWhiteSpace))
+                {
+                    ShowWarning("Mật khẩu phải có ít nhất 4 ký tự và không chứa khoảng trắng.");
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape)
+            {
+                ClearFields();
+                UserData.ClearSelection();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
     }
 }
