@@ -9,8 +9,7 @@ namespace CafeManagement.Repositories
         public List<CafeTable> GetAll()
         {
             var list = new List<CafeTable>();
-            using var connection = new SqliteConnection(Database.ConnectionString);
-            connection.Open();
+            using var connection = Database.OpenConnection();
             var cmd = connection.CreateCommand();
             cmd.CommandText = "SELECT Id, TableName, Status FROM CafeTables";
 
@@ -30,8 +29,7 @@ namespace CafeManagement.Repositories
         public List<CafeTable> Search(string keyword)
         {
             var list = new List<CafeTable>();
-            using var connection = new SqliteConnection(Database.ConnectionString);
-            connection.Open();
+            using var connection = Database.OpenConnection();
             var cmd = connection.CreateCommand();
             cmd.CommandText = @"
                 SELECT Id, TableName, Status 
@@ -55,8 +53,7 @@ namespace CafeManagement.Repositories
 
         public void Add(CafeTable table)
         {
-            using var connection = new SqliteConnection(Database.ConnectionString);
-            connection.Open();
+            using var connection = Database.OpenConnection();
             var cmd = connection.CreateCommand();
             cmd.CommandText = @"
                 INSERT INTO CafeTables (TableName, Status)
@@ -69,8 +66,7 @@ namespace CafeManagement.Repositories
 
         public void Update(CafeTable table)
         {
-            using var connection = new SqliteConnection(Database.ConnectionString);
-            connection.Open();
+            using var connection = Database.OpenConnection();
             var cmd = connection.CreateCommand();
             cmd.CommandText = @"
                 UPDATE CafeTables 
@@ -86,8 +82,7 @@ namespace CafeManagement.Repositories
 
         public void Delete(CafeTable table)
         {
-            using var connection = new SqliteConnection(Database.ConnectionString);
-            connection.Open();
+            using var connection = Database.OpenConnection();
             var cmd = connection.CreateCommand();
             cmd.CommandText = "DELETE FROM CafeTables WHERE Id = @id";
             cmd.Parameters.AddWithValue("@id", table.Id);
@@ -96,8 +91,7 @@ namespace CafeManagement.Repositories
 
         public bool HasOpenOrder(int tableId)
         {
-            using var connection = new SqliteConnection(Database.ConnectionString);
-            connection.Open();
+            using var connection = Database.OpenConnection();
             var cmd = connection.CreateCommand();
             cmd.CommandText = "SELECT COUNT(*) FROM Orders WHERE TableId = @id AND Status = 'Open'";
             cmd.Parameters.AddWithValue("@id", tableId);
@@ -106,8 +100,7 @@ namespace CafeManagement.Repositories
 
         public bool ExistsByName(string tableName, int excludeId = 0)
         {
-            using var connection = new SqliteConnection(Database.ConnectionString);
-            connection.Open();
+            using var connection = Database.OpenConnection();
             var cmd = connection.CreateCommand();
             cmd.CommandText = "SELECT COUNT(*) FROM CafeTables WHERE LOWER(TableName) = LOWER(@name) AND Id != @excludeId";
             cmd.Parameters.AddWithValue("@name", tableName.Trim());

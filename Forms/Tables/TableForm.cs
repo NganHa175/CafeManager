@@ -18,14 +18,15 @@ namespace CafeManagement.Forms.Tables
 
         public void LoadData()
         {
+            dgvTable.AutoGenerateColumns = false;
+
             lsTables = _tableRepo.GetAll();
             SetNextTableId();
 
-            dgvTable.DataSource = null;
             dgvTable.DataSource = lsTables;
             dgvTable.ClearSelection();
 
-            lbTbCount.Text = $"{lsTables.Count} tables";
+            UpdateTableCountLabel();
             tableSelected = null;
             BindData(null);
         }
@@ -67,14 +68,22 @@ namespace CafeManagement.Forms.Tables
 
         private string GenerateDefaultTableName()
         {
-            string prefix = GetDefaultTablePrefix();
+            var allTables = _tableRepo.GetAll();
+
+            string prefix = allTables.Any(t =>
+                t.TableName.StartsWith("Bàn ", StringComparison.OrdinalIgnoreCase))
+                ? "Bàn"
+                : "Table";
+
             var existing = new HashSet<string>(
-                lsTables.Select(t => t.TableName),
-                StringComparer.OrdinalIgnoreCase
-            );
-            int num = lsTables.Count > 0 ? lsTables.Max(t => t.Id) + 1 : 1;
+                allTables.Select(t => t.TableName),
+                StringComparer.OrdinalIgnoreCase);
+
+            int num = allTables.Count > 0 ? allTables.Max(t => t.Id) + 1 : 1;
+
             while (existing.Contains($"{prefix} {num}"))
                 num++;
+
             return $"{prefix} {num}";
         }
 
@@ -256,6 +265,36 @@ namespace CafeManagement.Forms.Tables
                 tableSelected = null;
                 BindData(null);
             }
+        }
+
+        private void UpdateTableCountLabel(List<CafeTable>? list = null)
+        {
+            var targetList = list ?? lsTables;
+            int emptyCount = targetList.Count(t => t.Status == "Empty");
+            int occupiedCount = targetList.Count(t => t.Status == "Occupied");
+
+            lbTbCount.Text = $"Tổng: {targetList.Count} bàn ({emptyCount} Trống, {occupiedCount} Đang dùng)";
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape)
+            {
+                btnClearTb.PerformClick();
+                return true;
+            }
+
+            if (keyData == Keys.Enter && tbTbName.Focused)
+            {
+                if (tableSelected == null)
+                    btnAddTb.PerformClick();
+                else
+                    btnUpdateTb.PerformClick();
+
+                return true;
+            }
+
+            return base.ProcessCmdKey(ref msg, keyData);
         }
     }
 }
